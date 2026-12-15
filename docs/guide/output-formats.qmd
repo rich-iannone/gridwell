@@ -487,8 +487,7 @@ unvalidated IR, it gives such a style a generated `gw__s<n>` class instead.
 
 A workbook can hold several tables, one per worksheet, in the order given. Each
 sheet is what the table makes alone, so a workbook of one table is the same file as
-that table's XLSX when its sheet is named `Table` (the name XLSX gives it). Write one with `gridwell workbook` (CLI), `gridwell.save_workbook()`
-(Python), `gw_save_workbook()` (R), `gridwell_render_workbook()` (C) or
+that table's XLSX when its sheet is named `Table` (the name XLSX gives it). Write one with `gridwell workbook` (CLI) or
 `gridwell_render::save_workbook()` (Rust).
 
 A sheet's name is the one you give it, else the table's `config.id`, else the plain
