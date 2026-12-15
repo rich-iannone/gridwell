@@ -87,15 +87,24 @@ pub fn html_grid(html: &str) -> Grid {
 
 // ─── XLSX ───
 
-/// The grid of the table in an .xlsx file, read with calamine: `skip` rows
-/// (header lines) then `rows` × `width` cells, with merged ranges expanded.
-/// Numeric cells come back as their number's decimal form; an image drawn over
-/// a cell as its alt text.
+/// The grid of the table in the sheet `Table` of an .xlsx file: [`xlsx_sheet_grid`].
 pub fn xlsx_grid(bytes: &[u8], skip: usize, rows: usize, width: usize) -> Grid {
+    xlsx_sheet_grid(bytes, "Table", skip, rows, width)
+}
+
+/// The grid of the table in the sheet `sheet` of an .xlsx file, read with
+/// calamine: `skip` rows (header lines) then `rows` × `width` cells, with merged
+/// ranges expanded. Numeric cells come back as their number's decimal form; an
+/// image drawn over a cell as its alt text, which is only read for the first
+/// drawing part (`drawing1.xml`), so a sheet other than the first with an image
+/// reads it as a blank.
+pub fn xlsx_sheet_grid(bytes: &[u8], sheet: &str, skip: usize, rows: usize, width: usize) -> Grid {
     let mut book: Xlsx<_> =
         Xlsx::new(Cursor::new(bytes.to_vec())).expect("calamine opens the workbook");
     book.load_merged_regions().expect("merged regions");
-    let range = book.worksheet_range("Table").expect("sheet 'Table'");
+    let range = book
+        .worksheet_range(sheet)
+        .unwrap_or_else(|e| panic!("sheet {sheet:?}: {e}"));
     let images = xlsx_images(bytes);
     let at = |r: usize, c: usize| -> String {
         if let Some(alt) = images.get(&(r, c)) {
@@ -113,7 +122,7 @@ pub fn xlsx_grid(bytes: &[u8], skip: usize, rows: usize, width: usize) -> Grid {
     let mut grid: Grid = (0..rows)
         .map(|r| (0..width).map(|c| at(skip + r, c)).collect())
         .collect();
-    for (_, _, dims) in book.merged_regions_by_sheet("Table") {
+    for (_, _, dims) in book.merged_regions_by_sheet(sheet) {
         let (r0, c0) = (dims.start.0 as usize, dims.start.1 as usize);
         let (r1, c1) = (dims.end.0 as usize, dims.end.1 as usize);
         let v = at(r0, c0);

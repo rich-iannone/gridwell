@@ -359,3 +359,33 @@ fn check_svg(o: &gridwell_writer_svg::SvgConfig) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// A workbook of one worksheet per table, with the `xlsx` format's options
+/// (every sheet takes the same). The tables are already validated. A sheet
+/// name Excel won't take is an [`RenderError::InvalidOptions`].
+#[cfg(feature = "xlsx")]
+pub(crate) fn xlsx_workbook(
+    sheets: &[(&ValidatedTable<'_>, Option<&str>)],
+    options: Option<&Value>,
+) -> Result<Vec<u8>, RenderError> {
+    let (raw, options) = common_options("xlsx", options, &Xlsx.default_options())?;
+    let opts: gridwell_writer_xlsx::XlsxConfig = parse_options("xlsx", options.as_ref())?;
+    let tables: Vec<Cow<'_, gridwell_ir::Table>> = sheets
+        .iter()
+        .map(|(t, _)| match raw {
+            true => Cow::Borrowed(t.table()),
+            false => gridwell_layout::html::without_raw(t.table()),
+        })
+        .collect();
+    let specs: Vec<gridwell_writer_xlsx::SheetSpec<'_>> = tables
+        .iter()
+        .zip(sheets)
+        .map(|(table, (_, name))| gridwell_writer_xlsx::SheetSpec { table, name: *name })
+        .collect();
+    gridwell_writer_xlsx::XlsxWriter::with_config(opts)
+        .render_workbook(&specs)
+        .map_err(|e| match e {
+            gridwell_writer_xlsx::RenderError::SheetName(m) => invalid("xlsx", m),
+            e => failed("xlsx", e),
+        })
+}
