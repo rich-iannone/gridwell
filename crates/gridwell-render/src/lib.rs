@@ -520,3 +520,78 @@ fn expect_kind(format: &str, expected: OutputKind) -> Result<(), RenderError> {
         })
     }
 }
+
+/// One worksheet of a workbook ([`render_workbook`]): a table and, optionally,
+/// its sheet name.
+#[cfg(feature = "xlsx")]
+#[derive(Debug, Clone, Copy)]
+pub struct WorkbookSheet<'a> {
+    pub table: &'a Table,
+    /// The sheet's name. Without one, the table's `config.id`, else its title,
+    /// made valid for Excel; else `Table` (one sheet) or `Table N`.
+    pub name: Option<&'a str>,
+}
+
+/// Render several tables to one Excel workbook, one worksheet per table in
+/// order. `options` are the `xlsx` format's, as JSON, and apply to every sheet.
+///
+/// Every table is validated first: the first invalid one is the error, and
+/// nothing is rendered. A sheet name Excel won't take (too long, a character
+/// such as `/` or `[`, a clash with another, ignoring case), and an empty list,
+/// are [`RenderError::InvalidOptions`].
+#[cfg(feature = "xlsx")]
+pub fn render_workbook(
+    sheets: &[WorkbookSheet<'_>],
+    options: Option<&str>,
+) -> Result<Vec<u8>, RenderError> {
+    let writer = find("xlsx")?;
+    let options = json_options(writer, options)?;
+    let validated = sheets
+        .iter()
+        .map(|s| s.table.validated())
+        .collect::<Result<Vec<_>, _>>()?;
+    let sheets: Vec<_> = validated
+        .iter()
+        .zip(sheets)
+        .map(|(v, s)| (v, s.name))
+        .collect();
+    formats::xlsx_workbook(&sheets, options.as_ref())
+}
+
+/// [`render_workbook`] to a file. Nothing is written if rendering fails.
+#[cfg(feature = "xlsx")]
+pub fn save_workbook(
+    sheets: &[WorkbookSheet<'_>],
+    path: &Path,
+    options: Option<&str>,
+) -> Result<(), RenderError> {
+    let bytes = render_workbook(sheets, options)?;
+    std::fs::write(path, bytes).map_err(|source| RenderError::Io {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+/// Each sheet's name and its `xlsx` [`warnings`], in order.
+#[cfg(feature = "xlsx")]
+pub fn workbook_warnings(
+    sheets: &[WorkbookSheet<'_>],
+) -> Result<Vec<(String, Vec<Warning>)>, RenderError> {
+    let specs: Vec<_> = sheets
+        .iter()
+        .map(|s| gridwell_writer_xlsx::SheetSpec {
+            table: s.table,
+            name: s.name,
+        })
+        .collect();
+    let names =
+        gridwell_writer_xlsx::sheet_names(&specs).map_err(|e| RenderError::InvalidOptions {
+            format: "xlsx".into(),
+            message: e.to_string(),
+        })?;
+    names
+        .into_iter()
+        .zip(sheets)
+        .map(|(name, s)| Ok((name, warnings(s.table, Some("xlsx"))?)))
+        .collect()
+}

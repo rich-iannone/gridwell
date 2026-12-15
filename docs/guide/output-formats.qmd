@@ -483,6 +483,24 @@ unvalidated IR, it gives such a style a generated `gw__s<n>` class instead.
 - Vertical alignment via the `vertical` attribute; bottom, Excel's own default, is
   left unstated
 
+#### Several tables in one workbook
+
+A workbook can hold several tables, one per worksheet, in the order given. Each
+sheet is what the table makes alone, so a workbook of one table is the same file as
+that table's XLSX when its sheet is named `Table` (the name XLSX gives it). Write one with `gridwell workbook` (CLI) or
+`gridwell_render::save_workbook()` (Rust).
+
+A sheet's name is the one you give it, else the table's `config.id`, else the plain
+text of its title's first line, else `Table` (for one sheet) or `Table N`. Excel
+limits a name to 31 characters (UTF-16 code units), none of `: \ / ? * [ ]`, no
+apostrophe at either end, not `History`, and different from every other sheet's
+ignoring case. A name you give that breaks a rule is an error, and says which. A
+name gridwell derives is made valid instead: a forbidden character becomes `_`, a
+long one is cut, and a name already used gets ` (2)`, ` (3)`, and so on.
+
+Writer options (`base_styles`, `raw`) apply to every sheet, and every table is
+validated before anything is written.
+
 ### PPTX (Microsoft PowerPoint)
 
 - DrawingML table (`<a:tbl>`) in a slide shape

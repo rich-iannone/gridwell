@@ -1610,6 +1610,7 @@ fn every_command_is_documented() {
         commands,
         [
             "convert",
+            "workbook",
             "validate",
             "fmt",
             "inspect",
@@ -1623,4 +1624,86 @@ fn every_command_is_documented() {
     for c in commands {
         assert!(guide.contains(&format!("\n### `gridwell {c}`\n")), "{c}");
     }
+}
+
+#[test]
+fn workbook_writes_a_sheet_per_input() {
+    let out = scratch_dir("workbook").join("book.xlsx");
+    let o = bin()
+        .args(["workbook", "-n", "Tiny"])
+        .arg(fixture("minimal/minimal_1x1.json"))
+        .arg(fixture("minimal/colspan_basic.json"))
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "stderr: {}", stderr(&o));
+    assert!(stderr(&o).contains("2 sheets"), "stderr: {}", stderr(&o));
+    let bytes = std::fs::read(&out).unwrap();
+    assert_eq!(&bytes[..2], b"PK");
+}
+
+#[test]
+fn workbook_reads_a_manifest_relative_to_itself() {
+    let dir = scratch_dir("workbook-manifest");
+    std::fs::copy(fixture("minimal/minimal_1x1.json"), dir.join("a.json")).unwrap();
+    let manifest = dir.join("book.json");
+    std::fs::write(
+        &manifest,
+        r#"{"sheets": [{"table": "a.json", "name": "A"}, {"table": "a.json"}],
+            "options": {"base_styles": false}}"#,
+    )
+    .unwrap();
+    let out = dir.join("book.xlsx");
+    let o = bin()
+        .args(["workbook", "-m"])
+        .arg(&manifest)
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert!(o.status.success(), "stderr: {}", stderr(&o));
+    assert!(out.exists());
+}
+
+#[test]
+fn workbook_fails_cleanly() {
+    let out = scratch_dir("workbook-fail").join("book.xlsx");
+    let one = fixture("minimal/minimal_1x1.json");
+    // More names than inputs.
+    let o = bin()
+        .args(["workbook", "-n", "a", "-n", "b"])
+        .arg(&one)
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert_clean_failure(&o);
+    // A name Excel won't take.
+    let o = bin()
+        .args(["workbook", "-n", "a/b"])
+        .arg(&one)
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert_clean_failure(&o);
+    assert!(stderr(&o).contains("'/'"), "stderr: {}", stderr(&o));
+    // An invalid table names its file, and nothing is written.
+    let bad = fixture("invalid/duplicate_id.json");
+    let o = bin()
+        .arg("workbook")
+        .arg(&one)
+        .arg(&bad)
+        .arg("-o")
+        .arg(&out)
+        .output()
+        .unwrap();
+    assert_clean_failure(&o);
+    assert!(
+        stderr(&o).contains("duplicate_id.json"),
+        "stderr: {}",
+        stderr(&o)
+    );
+    assert!(!out.exists());
 }

@@ -12,6 +12,13 @@ a GitHub Release on a `py-vX.Y.Z` tag.
   last note. In a figure, its title and notes line up with the table instead of
   being centered, and its title and subtitle stay on the page where the table starts
   (with Typst 0.13 or newer). On a page of its own it looks as before.
+- Several tables in one Excel workbook, a worksheet each: `gridwell workbook` (the
+  CLI, with `-n` for sheet names or a `--manifest`) and `render_workbook()`,
+  `save_workbook()` (Rust). A sheet is named as you say, else for its table's `id` or
+  title, made valid for Excel; a name you give that Excel won't take is an error.
+  Each sheet is what its table makes alone: a workbook of one table is the same file
+  as `xlsx` when its sheet is named `Table`. Links with `%`, `[` or `]` on a sheet
+  after the first now keep their URLs.
 
 ## 0.1.0
 

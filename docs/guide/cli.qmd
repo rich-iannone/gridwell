@@ -71,6 +71,39 @@ cat table.json | gridwell convert --to html
 gridwell convert table.json --to html | pbcopy
 ```
 
+### `gridwell workbook`
+
+Write several IR files to one Excel workbook, one worksheet per table, in the order
+given. Each sheet is what `gridwell convert --to xlsx` makes of its table.
+
+```bash
+gridwell workbook [OPTIONS] --output <FILE> <INPUT>...
+gridwell workbook [OPTIONS] --output <FILE> --manifest <FILE>
+```
+
+**Options:**
+
+- `-o, --output <FILE>` — The `.xlsx` file to write (required)
+- `-n, --sheet-name <NAME>` — A sheet's name, for the inputs in order; repeat it.
+  A sheet without one is named for its table's `config.id`, else its title (with
+  characters Excel refuses replaced by `_`, and ` (2)`, ` (3)`, … added to a name
+  already used), else `Table N`. A name given here must already be valid: at most
+  31 characters, none of `: \ / ? * [ ]`, no apostrophe at either end, not
+  `History`, and unique ignoring case
+- `-m, --manifest <FILE>` — Read the sheets and options from a JSON file instead:
+  `{"sheets": [{"table": "a.json", "name": "A"}, …], "options": {…}}`, with paths
+  relative to the manifest
+- `-O, --options <JSON>` — `xlsx` writer options, applied to every sheet
+- `--options-file <FILE>` — Read writer options from a JSON file
+
+Every table is validated before anything is written; an invalid one names its file.
+Warnings are listed per sheet.
+
+```bash
+gridwell workbook table.json spanners.json -n Sales -n Regions -o report.xlsx
+gridwell workbook --manifest book.json -o report.xlsx
+```
+
 ### `gridwell validate`
 
 Check an IR file for structural errors. Exits with code 0 if valid, code 1 if errors found.

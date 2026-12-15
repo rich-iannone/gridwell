@@ -1,0 +1,7 @@
+{
+  "sheets": [
+    { "table": "table.json", "name": "Sales" },
+    { "table": "spanners.json" }
+  ],
+  "options": { "base_styles": false }
+}

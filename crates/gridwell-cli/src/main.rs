@@ -61,6 +61,45 @@ enum Command {
         options_file: Option<PathBuf>,
     },
 
+    /// Write several table IR JSON files to one Excel workbook, a sheet per table
+    Workbook {
+        /// Input files, one per sheet, in sheet order
+        #[arg(value_name = "INPUT", required_unless_present = "manifest")]
+        inputs: Vec<PathBuf>,
+
+        /// The .xlsx file to write
+        #[arg(short, long, value_name = "FILE")]
+        output: PathBuf,
+
+        /// A sheet's name, for the inputs in order (repeat it); a sheet without
+        /// one is named for its table's id or title
+        #[arg(short = 'n', long = "sheet-name", value_name = "NAME")]
+        sheet_names: Vec<String>,
+
+        /// A JSON manifest instead of inputs: {"sheets": [{"table": "a.json",
+        /// "name": "A"}, ...], "options": {...}}, paths relative to it
+        #[arg(
+            short,
+            long,
+            value_name = "FILE",
+            conflicts_with_all = ["inputs", "sheet_names"]
+        )]
+        manifest: Option<PathBuf>,
+
+        /// Writer options as a JSON object, e.g. '{"base_styles": false}'
+        #[arg(
+            short = 'O',
+            long = "options",
+            value_name = "JSON",
+            conflicts_with = "options_file"
+        )]
+        options: Option<String>,
+
+        /// Read writer options from a JSON file
+        #[arg(long = "options-file", value_name = "FILE")]
+        options_file: Option<PathBuf>,
+    },
+
     /// Validate a table IR JSON file, and warn of features a format can't express
     Validate {
         /// Input file (use "-" or omit for stdin)
@@ -170,6 +209,14 @@ fn main() {
             options,
             options_file,
         } => cmd_convert(input, format, output, options, options_file),
+        Command::Workbook {
+            inputs,
+            output,
+            sheet_names,
+            manifest,
+            options,
+            options_file,
+        } => cmd_workbook(inputs, output, sheet_names, manifest, options, options_file),
         Command::Validate { input, format } => cmd_validate(input, format),
         Command::Fmt { input, check } => cmd_fmt(input, check),
         Command::Inspect { input, json } => cmd_inspect(input, json),
@@ -249,6 +296,107 @@ fn cmd_convert(
     for w in &warnings {
         eprintln!("Warning: {w}");
     }
+}
+
+fn cmd_workbook(
+    inputs: Vec<PathBuf>,
+    output: PathBuf,
+    sheet_names: Vec<String>,
+    manifest: Option<PathBuf>,
+    options: Option<String>,
+    options_file: Option<PathBuf>,
+) {
+    // (input, name) per sheet, and the options the manifest gives.
+    let (sheets, manifest_options): (Vec<(PathBuf, Option<String>)>, Option<String>) =
+        match manifest {
+            Some(path) => read_manifest(&path),
+            None => {
+                if sheet_names.len() > inputs.len() {
+                    fail(format_args!(
+                        "{} sheet names for {} inputs",
+                        sheet_names.len(),
+                        inputs.len()
+                    ));
+                }
+                let mut names = sheet_names.into_iter().map(Some);
+                let sheets = inputs
+                    .into_iter()
+                    .map(|p| (p, names.next().flatten()))
+                    .collect();
+                (sheets, None)
+            }
+        };
+    let options = match options_file {
+        Some(path) => Some(
+            fs::read_to_string(&path)
+                .unwrap_or_else(|e| fail(format_args!("reading {}: {e}", path.display()))),
+        ),
+        None => options.or(manifest_options),
+    };
+
+    // Parse and validate every table first, naming the file that fails.
+    let tables: Vec<Table> = sheets
+        .iter()
+        .map(|(path, _)| {
+            let table = parse_table(&read_input(Some(path)));
+            if let Err(e) = table.validated() {
+                fail(format_args!("{}: {e}", path.display()));
+            }
+            table
+        })
+        .collect();
+    let specs: Vec<gridwell_render::WorkbookSheet<'_>> = tables
+        .iter()
+        .zip(&sheets)
+        .map(|(table, (_, name))| gridwell_render::WorkbookSheet {
+            table,
+            name: name.as_deref(),
+        })
+        .collect();
+    let warnings = gridwell_render::workbook_warnings(&specs).unwrap_or_default();
+
+    gridwell_render::save_workbook(&specs, &output, options.as_deref()).unwrap_or_else(|e| fail(e));
+    let len = fs::metadata(&output).map(|m| m.len()).unwrap_or(0);
+    eprintln!(
+        "Wrote {} ({len} bytes, xlsx, {} sheets)",
+        output.display(),
+        specs.len()
+    );
+    for (sheet, ws) in &warnings {
+        for w in ws {
+            eprintln!("Warning: [{sheet}] {w}");
+        }
+    }
+}
+
+/// The sheets (paths relative to the manifest, and names) and options of a
+/// workbook manifest.
+fn read_manifest(path: &std::path::Path) -> (Vec<(PathBuf, Option<String>)>, Option<String>) {
+    let bad = |msg: &str| -> ! { fail(format_args!("manifest {}: {msg}", path.display())) };
+    let text = fs::read_to_string(path)
+        .unwrap_or_else(|e| fail(format_args!("reading {}: {e}", path.display())));
+    let json: Value = serde_json::from_str(&text).unwrap_or_else(|e| bad(&e.to_string()));
+    let base = path.parent().unwrap_or(std::path::Path::new(""));
+    let Some(list) = json.get("sheets").and_then(Value::as_array) else {
+        bad("expected a \"sheets\" array")
+    };
+    let sheets = list
+        .iter()
+        .map(|sheet| {
+            let table = sheet
+                .get("table")
+                .and_then(Value::as_str)
+                .unwrap_or_else(|| bad("each sheet needs a \"table\" path"));
+            let name = match sheet.get("name") {
+                None | Some(Value::Null) => None,
+                Some(Value::String(s)) => Some(s.clone()),
+                Some(_) => bad("a sheet's \"name\" must be a string"),
+            };
+            (base.join(table), name)
+        })
+        .collect();
+    let options = json.get("options").map(Value::to_string);
+    (sheets, options)
 }
 
 /// Extension errors say "pass a format"; on the command line that's --to.

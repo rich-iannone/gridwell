@@ -31,17 +31,53 @@ pub enum RenderError {
     Io(#[from] std::io::Error),
     #[error("packaging error: {0}")]
     Package(#[from] gridwell_ooxml::PackageError),
+    /// A sheet name Excel won't take, or a workbook of no tables.
+    #[error("{0}")]
+    SheetName(String),
 }
 
 /// Render the full .xlsx ZIP file as bytes.
 pub fn render(table: &Table, config: &XlsxConfig) -> Result<Vec<u8>, RenderError> {
-    let (mut workbook, _, linked) = workbook(&resolve(table), config)?;
+    let (workbook, _, linked) = workbook(&resolve(table), config)?;
+    finish(workbook, linked)
+}
+
+/// Render a workbook of one worksheet per table, named as given (already
+/// checked: see [`crate::sheet_names`]), in order.
+pub fn render_book(sheets: &[(&str, &Table)], config: &XlsxConfig) -> Result<Vec<u8>, RenderError> {
+    let mut workbook = new_workbook()?;
+    let mut linked = false;
+    for (name, table) in sheets {
+        let ws = workbook.add_worksheet();
+        ws.set_name(*name)?;
+        let (_, sheet_linked) = fill_sheet(ws, &resolve(table), config)?;
+        linked |= sheet_linked;
+    }
+    finish(workbook, linked)
+}
+
+/// The package's bytes, with links' URLs put back as given if any cell links.
+fn finish(mut workbook: Workbook, linked: bool) -> Result<Vec<u8>, RenderError> {
     let bytes = workbook.save_to_buffer()?;
     if linked {
         restore_links(&bytes)
     } else {
         Ok(bytes)
     }
+}
+
+/// Whether a package part is a worksheet (`xl/worksheets/sheetN.xml`) or a
+/// worksheet's relationships (`xl/worksheets/_rels/sheetN.xml.rels`).
+fn sheet_part(name: &str) -> Option<bool> {
+    let numbered = |rest: &str, ext: &str| {
+        rest.strip_suffix(ext)
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    if let Some(rest) = name.strip_prefix("xl/worksheets/_rels/sheet") {
+        return numbered(rest, ".xml.rels").then_some(false);
+    }
+    let rest = name.strip_prefix("xl/worksheets/sheet")?;
+    numbered(rest, ".xml").then_some(true)
 }
 
 /// Excel's limit on a link's URL, before its `#` and after it.
@@ -60,7 +96,7 @@ pub(crate) fn url_fits(url: &str) -> bool {
 const LINK_STAND_INS: [(char, char); 3] = [('%', '\u{E000}'), ('[', '\u{E001}'), (']', '\u{E002}')];
 
 /// The package with each link's URL as it was given: the stand-ins
-/// ([`LINK_STAND_INS`]) put back in the sheet's relationships (the URLs before
+/// ([`LINK_STAND_INS`]) put back in every sheet's relationships (the URLs before
 /// their `#`) and its `<hyperlinks>` (the part after, and the URL shown for a
 /// cell that isn't a string). Nothing else in those parts holds them: text is in
 /// the shared strings.
@@ -79,11 +115,11 @@ fn restore_links(bytes: &[u8]) -> Result<Vec<u8>, RenderError> {
         let name = part.name().to_string();
         let mut data = Vec::new();
         part.read_to_end(&mut data)?;
-        match name.as_str() {
-            "xl/worksheets/_rels/sheet1.xml.rels" => {
+        match sheet_part(&name) {
+            Some(false) => {
                 data = restore(&String::from_utf8_lossy(&data)).into_bytes();
             }
-            "xl/worksheets/sheet1.xml" => {
+            Some(true) => {
                 let xml = String::from_utf8_lossy(&data);
                 if let (Some(start), Some(end)) =
                     (xml.find("<hyperlinks>"), xml.find("</hyperlinks>"))
@@ -92,7 +128,7 @@ fn restore_links(bytes: &[u8]) -> Result<Vec<u8>, RenderError> {
                     data = format!("{}{fixed}{}", &xml[..start], &xml[end..]).into_bytes();
                 }
             }
-            _ => {}
+            None => {}
         }
         parts.push((name, data));
     }
@@ -447,19 +483,37 @@ impl FontKey {
     }
 }
 
-/// The workbook and what it loses of the table's text.
+/// The workbook of one sheet, named `Table`, and what it loses of the table's
+/// text.
 fn workbook(
     rt: &ResolvedTable,
     config: &XlsxConfig,
 ) -> Result<(Workbook, Losses, bool), RenderError> {
+    let mut workbook = new_workbook()?;
+    let ws = workbook.add_worksheet();
+    ws.set_name("Table")?;
+    let (losses, linked) = fill_sheet(ws, rt, config)?;
+    Ok((workbook, losses, linked))
+}
+
+/// An empty workbook.
+fn new_workbook() -> Result<Workbook, RenderError> {
     let mut workbook = Workbook::new();
-    // The same table always makes the same file: the creation date is fixed
+    // The same tables always make the same file: the creation date is fixed
     // (the zip epoch, as the other OOXML writers' timestamps), not "now".
     workbook.set_properties(
         &DocProperties::new().set_creation_datetime(&ExcelDateTime::from_ymd(1980, 1, 1)?),
     );
-    let ws = workbook.add_worksheet();
-    ws.set_name("Table")?;
+    Ok(workbook)
+}
+
+/// Write the table to `ws`: what it loses of the table's text, and whether a
+/// cell links somewhere.
+fn fill_sheet(
+    ws: &mut Worksheet,
+    rt: &ResolvedTable,
+    config: &XlsxConfig,
+) -> Result<(Losses, bool), RenderError> {
     // A right-to-left sheet: column A is on the right.
     if rt.is_rtl() {
         ws.set_right_to_left(true);
@@ -653,8 +707,7 @@ fn workbook(
         }
     }
 
-    let (losses, linked) = (sheet.losses, sheet.linked);
-    Ok((workbook, losses, linked))
+    Ok((sheet.losses, sheet.linked))
 }
 
 /// The borders on the outline of a cell `rows` by `cols` positions, from the

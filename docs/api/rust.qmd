@@ -134,6 +134,12 @@ save(&table, Path::new("table.json"), Some("quarto"), Some(r#"{"table_id": "t1"}
 assert_eq!(format_for_path(Path::new("T.DOCX"))?.name(), "docx");
 ```
 
+`render_workbook(&[WorkbookSheet { table, name }], options)` renders several tables to
+one Excel workbook, a worksheet each (`name: None` derives one), and `save_workbook()`
+writes it, writing nothing on an error. Every table is validated first, and a sheet name
+Excel won't take is `InvalidOptions`. See [Several tables in one
+workbook](../guide/output-formats.qmd#several-tables-in-one-workbook).
+
 Errors are one `gridwell_render::RenderError`: `UnknownFormat`, `WrongKind`,
 `InvalidTable`, `InvalidOptions` or `Writer`, and from `save()`/`format_for_path()`
 `NoExtension`, `UnknownExtension`, `AmbiguousExtension` (`.json` is pandoc and quarto)
