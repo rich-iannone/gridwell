@@ -250,7 +250,8 @@ impl PyTable {
         self.text(py, format, options)
     }
 
-    /// Render the table to a binary format ("docx", "xlsx", "pptx"), returning bytes.
+    /// Render the table to a binary format ("docx", "xlsx", "pptx", "png"), returning
+    /// bytes.
     #[pyo3(signature = (format, options=None))]
     fn render_binary<'py>(
         &self,
@@ -263,8 +264,8 @@ impl PyTable {
 
     /// Render the table and write it to `path` (a str or `os.PathLike`), returning
     /// `path`. The format is inferred from the extension (`.html`, `.tex`, `.typ`,
-    /// `.rtf`, `.svg`, `.txt` for ansi, `.docx`, `.xlsx`, `.pptx`) unless `format`
-    /// is given; `.json` is ambiguous (pandoc or quarto), so it needs `format`.
+    /// `.rtf`, `.svg`, `.txt` for ansi, `.docx`, `.xlsx`, `.pptx`, `.png`) unless
+    /// `format` is given; `.json` is ambiguous (pandoc or quarto), so it needs `format`.
     /// Writer options are keyword arguments. The bytes are written unchanged (text
     /// as UTF-8, no added newline), and `.txt` files are plain text unless
     /// `color=True`.
@@ -388,6 +389,18 @@ impl PyTable {
         options: Option<&Bound<'_, PyDict>>,
     ) -> PyResult<Bound<'py, PyBytes>> {
         self.binary(py, "pptx", options.map(|d| d.as_any()))
+    }
+
+    /// Render the table to a PNG image (returns bytes), with no browser. Options:
+    /// zoom, margin, background, system_fonts, font_size, row_height,
+    /// cell_padding_x, cell_padding_y, default_col_width, base_styles, raw.
+    #[pyo3(signature = (**options))]
+    fn render_png<'py>(
+        &self,
+        py: Python<'py>,
+        options: Option<&Bound<'_, PyDict>>,
+    ) -> PyResult<Bound<'py, PyBytes>> {
+        self.binary(py, "png", options.map(|d| d.as_any()))
     }
 
     // ─── Display ───
