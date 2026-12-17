@@ -16,6 +16,8 @@ pub enum Raster {
     Browser,
     /// SVG opened by headless Chromium.
     Svg,
+    /// Already an image (PNG): shown as it is, with the margin the others get.
+    Image,
     /// Typst source compiled to PNG.
     Typst,
     /// LaTeX compiled with xelatex, then pdftoppm.
@@ -93,6 +95,11 @@ pub const FORMATS: &[Format] = &[
     Format {
         id: "quarto",
         raster: Raster::SourceText,
+        gated: false,
+    },
+    Format {
+        id: "png",
+        raster: Raster::Image,
         gated: false,
     },
 ];
