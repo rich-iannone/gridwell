@@ -200,7 +200,7 @@ fn render_all_binary_formats() {
     let table = unsafe { gridwell_parse_ir(json.as_ptr() as *const i8, json.len(), &mut err) };
     assert!(!table.is_null());
 
-    let formats = ["docx", "xlsx", "pptx"];
+    let formats = ["docx", "xlsx", "pptx", "png"];
 
     for fmt in &formats {
         let format = CString::new(*fmt).unwrap();
@@ -213,9 +213,13 @@ fn render_all_binary_formats() {
         assert!(result.len > 100, "{fmt} output should be substantial");
         assert!(err.is_null(), "{fmt} should not produce an error");
 
-        // Verify ZIP magic bytes
+        // Verify the magic bytes: a PNG's signature, or a ZIP's
         let bytes = unsafe { std::slice::from_raw_parts(result.data, result.len) };
-        assert_eq!(&bytes[0..4], b"PK\x03\x04", "{fmt} should be a valid ZIP");
+        if *fmt == "png" {
+            assert_eq!(&bytes[0..8], b"\x89PNG\r\n\x1a\n", "png should be a PNG");
+        } else {
+            assert_eq!(&bytes[0..4], b"PK\x03\x04", "{fmt} should be a valid ZIP");
+        }
 
         unsafe { gridwell_free_binary_result(result) };
     }
@@ -285,7 +289,7 @@ fn render_text_refuses_invalid_ir() {
 #[test]
 fn render_binary_refuses_invalid_ir() {
     let table = parse(&load_fixture_json("invalid/col_count_mismatch.json"));
-    for fmt in ["docx", "xlsx", "pptx"] {
+    for fmt in ["docx", "xlsx", "pptx", "png"] {
         let format = CString::new(fmt).unwrap();
         let mut err: *mut GridwellError = ptr::null_mut();
         let result = unsafe { gridwell_render_binary(table, format.as_ptr(), &mut err) };
