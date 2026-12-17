@@ -8,7 +8,7 @@ rust-version.workspace = true
 homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
-description = "Render one table IR to HTML, LaTeX, Typst, RTF, SVG, the terminal, Pandoc, Quarto, Word, Excel and PowerPoint"
+description = "Render one table IR to HTML, LaTeX, Typst, RTF, SVG, the terminal, Pandoc, Quarto, Word, Excel and PowerPoint, and PNG images"
 readme = "README.md"
 
 [dependencies]
@@ -28,11 +28,12 @@ gridwell-writer-quarto = { workspace = true, optional = true }
 gridwell-writer-docx = { workspace = true, optional = true }
 gridwell-writer-xlsx = { workspace = true, optional = true }
 gridwell-writer-pptx = { workspace = true, optional = true }
+gridwell-writer-png = { workspace = true, optional = true }
 
 [features]
 # One feature per format, as in gridwell-render: each puts the format in the
 # registry and its writer crate here. Every format is on by default.
-default = ["html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto", "docx", "xlsx", "pptx"]
+default = ["html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto", "docx", "xlsx", "pptx", "png"]
 html = ["gridwell-render/html", "dep:gridwell-writer-html"]
 latex = ["gridwell-render/latex", "dep:gridwell-writer-latex"]
 typst = ["gridwell-render/typst", "dep:gridwell-writer-typst"]
@@ -44,6 +45,7 @@ quarto = ["gridwell-render/quarto", "dep:gridwell-writer-quarto"]
 docx = ["gridwell-render/docx", "dep:gridwell-writer-docx"]
 xlsx = ["gridwell-render/xlsx", "dep:gridwell-writer-xlsx"]
 pptx = ["gridwell-render/pptx", "dep:gridwell-writer-pptx"]
+png = ["gridwell-render/png", "dep:gridwell-writer-png"]
 
 [dev-dependencies]
 serde_json = { workspace = true }
