@@ -10,9 +10,9 @@ more.**
 
 gridwell renders tables. Give it a [Great Tables](https://posit-dev.github.io/great-tables/)
 table in Python or a [gt](https://gt.rstudio.com/) table in R, with its title,
-formatting and styles, and it writes that same table to eleven formats: web pages,
-LaTeX and Typst documents, RTF, SVG, the terminal, the Pandoc and Quarto ASTs, and
-real Word, Excel and PowerPoint files. Titles stay titles, formatted numbers stay
+formatting and styles, and it writes that same table to twelve formats: web pages,
+LaTeX and Typst documents, RTF, SVG and PNG images, the terminal, the Pandoc and
+Quarto ASTs, and real Word, Excel and PowerPoint files. Titles stay titles, formatted numbers stay
 formatted, and the Excel file holds numbers you can sum, not text.
 
 Its engine is written in Rust, and the Python package, the R package and the
@@ -259,11 +259,12 @@ should make.
 | Word | `docx` | `.docx` |
 | Excel | `xlsx` | `.xlsx` |
 | PowerPoint | `pptx` | `.pptx` |
+| PNG image | `png` | `.png` |
 
 Saving to a file takes the format from the extension, except for `.json`, which could
 be Pandoc or Quarto: name the format for those.
 
-SVG, ANSI, Pandoc and Quarto are experimental for now: their output is
+SVG, ANSI, Pandoc, Quarto and PNG are experimental for now: their output is
 valid and has every cell, but their styling is best-effort and may change between
 releases.
 
