@@ -10,12 +10,18 @@ use std::io::{Cursor, Read};
 use gridwell_core::link::link_url;
 use gridwell_ir::content::ContentNode;
 use gridwell_ir::{Table, ValidationRule};
-use gridwell_render::{render, OutputKind, REGISTRY};
+use gridwell_render::{render, OutputKind, Writer, REGISTRY};
 use gridwell_testkit::{cell, examples, labeled_group, raw, row, RowExt, TableBuilder};
 use quick_xml::events::Event;
 
 /// In every `href` that isn't a link, so that none may reach an output.
 const SECRET: &str = "GW_SECRET_4b1";
+
+/// The formats whose output has text: all but PNG, an image of the SVG (whose
+/// text is the SVG's, tested as SVG).
+fn with_text() -> impl Iterator<Item = &'static &'static dyn Writer> {
+    REGISTRY.iter().filter(|w| w.name() != "png")
+}
 
 /// A format's output as text: an OOXML package's parts, each read whole.
 fn text_of(format: &str, bytes: Vec<u8>) -> String {
@@ -112,7 +118,7 @@ fn every_format_writes_every_link_of_the_links_example() {
         .table();
     let hrefs = example_hrefs();
     assert_eq!(hrefs.len(), 4, "{hrefs:?}");
-    for w in REGISTRY {
+    for w in with_text() {
         let out = text_of(w.name(), render(&t, w.name(), None).unwrap().into_bytes());
         for href in &hrefs {
             let url = link_url(href).unwrap();
@@ -216,7 +222,7 @@ fn an_href_that_isnt_a_link_reaches_no_output() {
                 errors.iter().all(|e| e.rule == ValidationRule::InvalidHref),
                 "{href:?}: {errors:?}"
             );
-            for w in REGISTRY {
+            for w in with_text() {
                 assert!(render(&t, w.name(), None).is_err(), "{}", w.name());
                 let out = text_of(w.name(), unvalidated(w.name(), &t));
                 assert!(!out.contains(SECRET), "{} wrote {href:?}", w.name());
@@ -235,7 +241,7 @@ fn raw_html_links_that_arent_links_reach_no_output() {
     let html = format!(r#"<a href="javascript:{SECRET}()">shown</a>"#);
     let (t, _) = everywhere(raw("html", &html));
     assert!(t.validate().is_empty());
-    for w in REGISTRY {
+    for w in with_text() {
         // HTML writes raw HTML as it is (the trust boundary) unless `raw` is off.
         let options = serde_json::json!({ "raw": false });
         let out = text_of(
@@ -267,7 +273,7 @@ fn a_links_url_cant_break_out_of_where_a_format_puts_it() {
         href: Some(href.clone()),
     });
     assert!(t.validate().is_empty(), "{:?}", t.validate());
-    for w in REGISTRY {
+    for w in with_text() {
         let out = text_of(w.name(), render(&t, w.name(), None).unwrap().into_bytes())
             // An XML format may write `'` as a character reference.
             .replace("&apos;", "'")
