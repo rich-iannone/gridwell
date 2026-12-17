@@ -167,7 +167,7 @@ fn hiding_any_column_holds_invariants_and_leaks_nothing() {
             }
             let name = format!("{} hide col {hidden}", ex.name);
             problems.extend(check(&name, &table));
-            let svg = render(&table, &SvgConfig::default()).unwrap();
+            let svg = render(&table, &SvgConfig::default(), Viewer::Any).unwrap();
             if svg.contains("HIDDEN_LEAK") {
                 problems.push(format!("{name}: hidden column content rendered"));
             }
@@ -250,7 +250,7 @@ fn footnote_marks_are_superscript_runs() {
         ])])])
         .footnote("f", "1", "note")
         .build();
-    let svg = render(&table, &SvgConfig::default()).unwrap();
+    let svg = render(&table, &SvgConfig::default(), Viewer::Any).unwrap();
     assert!(
         // 75% of 16px, raised 0.4em of its own size (as HTML), italic.
         svg.contains(
@@ -271,7 +271,7 @@ fn only_text_roboto_has_all_of_gets_a_text_length() {
             cell_content(vec![text("ok "), image(LOGO_PNG, "png"), text(" 👍🏽")]),
         ])])
         .build();
-    let svg = render(&table, &SvgConfig::default()).unwrap();
+    let svg = render(&table, &SvgConfig::default(), Viewer::Any).unwrap();
     let text_length = |s: &str| {
         let end = format!(">{s}</text>");
         let line = svg
@@ -298,7 +298,7 @@ fn column_alignment_sets_text_anchor() {
         ])
         .body(vec![row(vec![cell("left"), cell("mid"), cell("right")])])
         .build();
-    let svg = render(&table, &SvgConfig::default()).unwrap();
+    let svg = render(&table, &SvgConfig::default(), Viewer::Any).unwrap();
     assert!(
         svg.lines()
             .any(|l| l.contains("text-anchor=\"middle\"") && l.ends_with(">mid</text>")),
@@ -353,7 +353,7 @@ fn decorations_and_sizes_reach_the_runs_and_the_layout() {
             ])]),
         ])
         .build();
-    let svg = render(&table, &SvgConfig::default()).unwrap();
+    let svg = render(&table, &SvgConfig::default(), Viewer::Any).unwrap();
     assert!(
         svg.contains("<tspan font-size=\"28px\">BIG</tspan>"),
         "{svg}"
@@ -597,7 +597,7 @@ fn base_styles_off_draws_no_rules_and_no_color() {
     };
     let l = layout(&t, &config);
     assert!(l.rules.is_empty(), "{:?}", &l.rules[..1]);
-    let svg = render(&t, &config).unwrap();
+    let svg = render(&t, &config, Viewer::Any).unwrap();
     assert!(!svg.contains("fill: #333333"), "{svg}");
     assert_ok(check("plain", &t));
     // The default draws them.
