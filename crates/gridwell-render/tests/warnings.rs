@@ -61,6 +61,13 @@ fn features(w: &[Warning]) -> Vec<&UnsupportedFeature> {
         .collect()
 }
 
+/// Not PNG's `glyphs` warning, which depends on the machine: whether a font
+/// installed on it has the characters (CI's Ubuntu has none for CJK). The PNG
+/// writer's tests check it with Roboto alone.
+fn not_glyphs(w: &&UnsupportedFeature) -> bool {
+    (w.format, w.feature) != ("png", "glyphs")
+}
+
 fn summary(w: &[Warning]) -> Vec<(&str, &str, Vec<Place>)> {
     features(w)
         .into_iter()
@@ -142,6 +149,7 @@ fn the_corpus_warns_only_of_its_borders_its_rtl_table_and_its_image() {
         let all = warnings(&ex.table(), None).unwrap();
         let found: Vec<_> = features(&all)
             .into_iter()
+            .filter(not_glyphs)
             .map(|w| (w.format, w.feature))
             .collect();
         let want: &[(&str, &str)] = match ex.name {
@@ -176,7 +184,7 @@ fn a_language_or_a_right_to_left_table_is_warned_of_once_for_the_table() {
     use gridwell_testkit::examples::directed;
     let found = |t: &Table| -> Vec<(&str, &str)> {
         let all = warnings(t, None).unwrap();
-        let w = features(&all);
+        let w: Vec<_> = features(&all).into_iter().filter(not_glyphs).collect();
         assert!(w.iter().all(|w| w.places == [Place::Table]), "{w:?}");
         w.iter().map(|w| (w.format, w.feature)).collect()
     };
