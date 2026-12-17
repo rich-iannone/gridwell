@@ -105,6 +105,7 @@ See [Writer Options](../guide/writer-options.qmd) for each format's options.
 docx_bytes = table.render_docx()    # returns bytes
 xlsx_bytes = table.render_xlsx()
 pptx_bytes = table.render_pptx()
+png_bytes = table.render_png(zoom=2)    # no browser needed
 
 # Generic by name
 data = table.render_binary("docx")
@@ -114,7 +115,8 @@ data = table.render_binary("docx")
 
 `Table.save(path, format=None, **options)` renders and writes in one call, for every
 format. The format comes from the file extension (case-insensitive): `.html`, `.tex`
-(latex), `.typ` (typst), `.rtf`, `.svg`, `.txt` (ansi), `.docx`, `.xlsx`, `.pptx`.
+(latex), `.typ` (typst), `.rtf`, `.svg`, `.txt` (ansi), `.docx`, `.xlsx`, `.pptx`,
+`.png`.
 `.json` is both pandoc and quarto, so it needs `format`. The bytes are written
 unchanged (UTF-8 text, no added newline). `path` may be a `str` or any
 `os.PathLike`, and is returned.
