@@ -1,7 +1,7 @@
 # gridwell
 
 Render one table to HTML, LaTeX, Typst, RTF, SVG, terminal text, Pandoc and Quarto,
-Word, Excel and PowerPoint. gridwell takes a [Great Tables](https://posit-dev.github.io/great-tables/)
+Word, Excel, PowerPoint and PNG. gridwell takes a [Great Tables](https://posit-dev.github.io/great-tables/)
 table as it is, or its own IR, a JSON description of a fully formatted table that
 any tool can write.
 
@@ -103,14 +103,15 @@ Bob & 87 \\
 | Word | `docx` | `bytes` |
 | Excel | `xlsx` | `bytes` |
 | PowerPoint | `pptx` | `bytes` |
+| PNG image | `png` | `bytes` |
 
 `table.render(name)` gives the text formats and `table.render_binary(name)` the Office
-ones. Each format also has a method with its options as keyword arguments, such as
+ones and PNG. Each format also has a method with its options as keyword arguments, such as
 `table.render_xlsx(base_styles=False)`. `gridwell.formats()` lists the formats with
 their options.
 
-SVG, ANSI, Pandoc and Quarto are experimental for now: their output is valid and has
-every cell, but their styling is best-effort and may change between releases.
+SVG, ANSI, Pandoc, Quarto and PNG are experimental for now: their output is valid and
+has every cell, but their styling is best-effort and may change between releases.
 
 ## License
 
