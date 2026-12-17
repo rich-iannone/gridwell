@@ -42,8 +42,8 @@ fn assert_clean_failure(o: &Output) {
 const TEXT_FORMATS: &[&str] = &[
     "html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto",
 ];
-const BINARY_FORMATS: &[&str] = &["docx", "xlsx", "pptx"];
-const EXPERIMENTAL_FORMATS: &[&str] = &["svg", "ansi", "pandoc", "quarto"];
+const BINARY_FORMATS: &[&str] = &["docx", "xlsx", "pptx", "png"];
+const EXPERIMENTAL_FORMATS: &[&str] = &["svg", "ansi", "pandoc", "quarto", "png"];
 
 #[test]
 fn convert_valid_fixture_to_every_text_format() {
@@ -74,7 +74,10 @@ fn convert_valid_fixture_to_every_binary_format() {
             .unwrap();
         assert!(o.status.success(), "{fmt}: {}", stderr(&o));
         let bytes = std::fs::read(&out).unwrap();
-        assert_eq!(&bytes[..2], b"PK", "{fmt}: not a zip");
+        match *fmt {
+            "png" => assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n", "png: not a PNG"),
+            _ => assert_eq!(&bytes[..2], b"PK", "{fmt}: not a zip"),
+        }
     }
 }
 
