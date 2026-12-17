@@ -1,9 +1,9 @@
 {
   "generated_by": "harness/gt-reference-py/make.py",
   "python_version": "3.13.12",
-  "great_tables_version": "1.1.1.dev1021+g018350394",
+  "great_tables_version": "1.3.0",
   "gridwell_version": "0.1.0",
-  "ir_emitter": "gridwell",
+  "ir_emitter": "great_tables",
   "cases": [
     {
       "name": "demographics",
