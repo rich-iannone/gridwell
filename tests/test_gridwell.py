@@ -195,6 +195,20 @@ def test_render_pptx():
     assert bare[:4] == b"PK\x03\x04" and bare != data
 
 
+def test_render_png():
+    json_str = load_fixture("minimal/minimal_1x1.json")
+    table = gridwell.Table.from_json(json_str)
+    data = table.render_png(system_fonts=False)
+    assert isinstance(data, bytes)
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    # Twice the zoom: twice the width (bytes 16-20 of the IHDR chunk).
+    width = int.from_bytes(data[16:20], "big")
+    larger = table.render_png(system_fonts=False, zoom=4)
+    assert int.from_bytes(larger[16:20], "big") == 2 * width
+    with pytest.raises(gridwell.InvalidOptionsError, match="zoom"):
+        table.render_png(zoom=0)
+
+
 def test_render_binary_by_name():
     json_str = load_fixture("minimal/minimal_1x1.json")
     table = gridwell.Table.from_json(json_str)
@@ -225,7 +239,7 @@ TEXT_RENDERERS = [
     "render_pandoc",
     "render_quarto",
 ]
-BINARY_RENDERERS = ["render_docx", "render_xlsx", "render_pptx"]
+BINARY_RENDERERS = ["render_docx", "render_xlsx", "render_pptx", "render_png"]
 
 
 def test_invalid_table_error_is_a_value_error():
@@ -249,7 +263,7 @@ def test_render_by_name_refuses_invalid_ir(fmt):
         table.render(fmt)
 
 
-@pytest.mark.parametrize("fmt", ["docx", "xlsx", "pptx"])
+@pytest.mark.parametrize("fmt", ["docx", "xlsx", "pptx", "png"])
 def test_render_binary_by_name_refuses_invalid_ir(fmt):
     table = gridwell.Table.from_json(load_fixture("invalid/col_count_mismatch.json"))
     with pytest.raises(gridwell.InvalidTableError, match=r"\[COL_COUNT\]"):
@@ -334,7 +348,7 @@ def test_formats_lists_every_format_with_options():
     names = [f["name"] for f in fmts]
     assert names == [
         "html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto",
-        "docx", "xlsx", "pptx",
+        "docx", "xlsx", "pptx", "png",
     ]
     by_name = {f["name"]: f for f in fmts}
     assert by_name["html"]["kind"] == "text"
@@ -345,7 +359,7 @@ def test_formats_lists_every_format_with_options():
     assert all(f["options"]["raw"] is True for f in fmts)
     assert by_name["quarto"]["extension"] == "json"
     experimental = [f["name"] for f in fmts if f["experimental"]]
-    assert experimental == ["svg", "ansi", "pandoc", "quarto"]
+    assert experimental == ["svg", "ansi", "pandoc", "quarto", "png"]
 
 
 def test_options_as_dict_and_as_keywords_agree():
@@ -414,6 +428,7 @@ SAVE_EXTENSIONS = {
     "docx": "docx",
     "xlsx": "xlsx",
     "pptx": "pptx",
+    "png": "png",
 }
 
 
@@ -593,7 +608,7 @@ def test_repr_html_gives_each_display_its_own_scope_left_alone_by_quarto():
 @pytest.mark.parametrize("method", BINARY_RENDERERS)
 def test_binary_renderers_take_options(method):
     table = gridwell.parse_ir(load_fixture("minimal/minimal_1x1.json"))
-    assert getattr(table, method)()[:2] == b"PK"
+    assert getattr(table, method)()[:2] == (b"\x89P" if method == "render_png" else b"PK")
     assert getattr(table, method)(**{}) == getattr(table, method)()
     with pytest.raises(gridwell.InvalidOptionsError, match="bogus"):
         getattr(table, method)(bogus=1)
