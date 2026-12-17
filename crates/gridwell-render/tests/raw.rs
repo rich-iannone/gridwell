@@ -88,8 +88,12 @@ fn tables_with_raw() -> Vec<(&'static str, Table, Vec<String>)> {
         .collect()
 }
 
-/// A format's output as text: an OOXML package's parts, each read whole.
+/// A format's output as text: an OOXML package's parts, each read whole. A PNG
+/// has none: it's an image of the SVG, whose text is tested as SVG.
 fn text_of(format: &str, bytes: Vec<u8>) -> String {
+    if format == "png" {
+        return String::new();
+    }
     if REGISTRY
         .iter()
         .any(|w| w.name() == format && w.kind() == OutputKind::Text)
