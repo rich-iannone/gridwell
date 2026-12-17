@@ -51,8 +51,21 @@ const ASCENT: f64 = 1900.0 / 2048.0;
 /// table's width, if wider): about a page, where HTML would wrap them.
 const WRAP_CAP_COLUMNS: f64 = 8.0;
 
-pub fn render(table: &Table, config: &SvgConfig) -> Result<String, RenderError> {
-    emit(&layout(table, config), config)
+/// What the SVG is drawn by.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Viewer {
+    /// Any viewer, in any font: each line of text is drawn at its measured width
+    /// (`textLength`), where it can be ([`text_length`]).
+    Any,
+    /// resvg, in Roboto, the font the layout measures: lines at their natural
+    /// width (resvg spreads or drops the words of a `textLength` line with a
+    /// styled run), and right-to-left text placed by its physical edge and
+    /// embedded right to left (resvg ignores `direction`).
+    Resvg,
+}
+
+pub fn render(table: &Table, config: &SvgConfig, viewer: Viewer) -> Result<String, RenderError> {
+    emit(&layout(table, config), config, viewer)
 }
 
 // ─────────────────────────────── geometry ────────────────────────────────
@@ -1092,7 +1105,7 @@ fn px(l: &Length) -> Option<f64> {
 
 // ───────────────────────────────── emit ──────────────────────────────────
 
-fn emit(l: &Layout, config: &SvgConfig) -> Result<String, RenderError> {
+fn emit(l: &Layout, config: &SvgConfig, viewer: Viewer) -> Result<String, RenderError> {
     let mut buf = String::with_capacity(8192);
     let lang = l
         .lang
@@ -1139,13 +1152,13 @@ fn emit(l: &Layout, config: &SvgConfig) -> Result<String, RenderError> {
         rule_line(&mut buf, rule)?;
     }
     for block in &l.header {
-        text_block(&mut buf, block, l.rtl)?;
+        text_block(&mut buf, block, l.rtl, viewer)?;
     }
     for cell in &l.cells {
-        text_block(&mut buf, &cell.text, l.rtl)?;
+        text_block(&mut buf, &cell.text, l.rtl, viewer)?;
     }
     for block in &l.footer {
-        text_block(&mut buf, block, l.rtl)?;
+        text_block(&mut buf, block, l.rtl, viewer)?;
     }
 
     buf.push_str("</svg>\n");
@@ -1222,9 +1235,14 @@ fn first_line_top(b: &TextBlock) -> f64 {
 
 /// Write a block's lines; with `rtl`, in that base direction, whose start (the
 /// default anchor) is on the right.
-fn text_block(buf: &mut String, b: &TextBlock, rtl: bool) -> Result<(), RenderError> {
+fn text_block(
+    buf: &mut String,
+    b: &TextBlock,
+    rtl: bool,
+    viewer: Viewer,
+) -> Result<(), RenderError> {
     let mut top = first_line_top(b);
-    let (x, anchor) = match (b.align, rtl) {
+    let (x, anchor) = match (b.align, rtl && viewer == Viewer::Any) {
         (Align::Left, false) => (b.x, ""),
         (Align::Left, true) => (b.x, " direction=\"rtl\" text-anchor=\"end\""),
         (Align::Center, false) => (b.x + b.width / 2.0, " text-anchor=\"middle\""),
@@ -1235,6 +1253,7 @@ fn text_block(buf: &mut String, b: &TextBlock, rtl: bool) -> Result<(), RenderEr
         (Align::Right, false) => (b.x + b.width, " text-anchor=\"end\""),
         (Align::Right, true) => (b.x + b.width, " direction=\"rtl\""),
     };
+    let (open, close) = embedding(rtl, viewer);
     for line in &b.lines {
         let (ascent, line_h) = line_metrics(line, b.font_size);
         let baseline = top + ascent;
@@ -1243,7 +1262,7 @@ fn text_block(buf: &mut String, b: &TextBlock, rtl: bool) -> Result<(), RenderEr
             continue;
         }
         if line.runs.iter().any(|r| r.style.image.is_some()) {
-            pictured_line(buf, b, line, baseline, rtl)?;
+            pictured_line(buf, b, line, baseline, rtl, viewer)?;
             continue;
         }
         write!(
@@ -1252,11 +1271,13 @@ fn text_block(buf: &mut String, b: &TextBlock, rtl: bool) -> Result<(), RenderEr
             num(x),
             num(baseline),
             num(b.font_size),
-            text_length(&line.runs, line.draw_width)
+            text_length(&line.runs, line.draw_width, viewer)
         )?;
+        buf.push_str(open);
         for run in &line.runs {
             write_run(buf, run, b.font_size)?;
         }
+        buf.push_str(close);
         buf.push_str("</text>\n");
     }
     Ok(())
@@ -1271,6 +1292,7 @@ fn pictured_line(
     line: &Line,
     baseline: f64,
     rtl: bool,
+    viewer: Viewer,
 ) -> Result<(), RenderError> {
     let left = match b.align {
         Align::Left => b.x,
@@ -1309,18 +1331,26 @@ fn pictured_line(
             text.push(next);
         }
         let width: f64 = text.iter().map(|r| r.draw_width(b.font_size)).sum();
-        let direction = if rtl { " direction=\"rtl\"" } else { "" };
+        // The right edge, with `rtl`: the start, for any viewer; the end, for resvg.
+        let direction = match (rtl, viewer) {
+            (false, _) => "",
+            (true, Viewer::Any) => " direction=\"rtl\"",
+            (true, Viewer::Resvg) => " text-anchor=\"end\"",
+        };
+        let (open, close) = embedding(rtl, viewer);
         write!(
             buf,
             "<text x=\"{}\" y=\"{}\" font-size=\"{}px\"{direction}{} xml:space=\"preserve\">",
             num(at),
             num(baseline),
             num(b.font_size),
-            text_length(text.iter().copied(), width)
+            text_length(text.iter().copied(), width, viewer)
         )?;
+        buf.push_str(open);
         for run in text {
             write_run(buf, run, b.font_size)?;
         }
+        buf.push_str(close);
         buf.push_str("</text>\n");
         at += if rtl { -width } else { width };
     }
@@ -1333,12 +1363,23 @@ fn pictured_line(
 /// glyph shapes undistorted. Only when the width is Roboto's ([`Run::exact`]):
 /// stretched to an estimate, emoji and CJK would be spaced apart and Arabic
 /// letters drawn unjoined, so text with any is drawn at its natural width
-/// (narrower than the room left for it).
-fn text_length<'a>(runs: impl IntoIterator<Item = &'a Run>, width: f64) -> String {
-    if runs.into_iter().all(Run::exact) {
+/// (narrower than the room left for it). None at all for resvg.
+fn text_length<'a>(runs: impl IntoIterator<Item = &'a Run>, width: f64, viewer: Viewer) -> String {
+    if viewer == Viewer::Any && runs.into_iter().all(Run::exact) {
         format!(" textLength=\"{}\"", num(width))
     } else {
         String::new()
+    }
+}
+
+/// What to write around a line's runs: for resvg, which ignores `direction`, a
+/// right-to-left line is embedded right to left (RLE … PDF), so its runs are
+/// ordered as they would be in that base direction.
+fn embedding(rtl: bool, viewer: Viewer) -> (&'static str, &'static str) {
+    if rtl && viewer == Viewer::Resvg {
+        ("\u{202B}", "\u{202C}")
+    } else {
+        ("", "")
     }
 }
 
