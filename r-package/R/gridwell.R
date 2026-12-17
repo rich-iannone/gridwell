@@ -197,7 +197,7 @@ gw_render <- function(x, format, options = NULL) {
 #' Render a table to a binary format.
 #'
 #' @inheritParams gw_render
-#' @param format A binary format name: "docx", "xlsx" or "pptx".
+#' @param format A binary format name: "docx", "xlsx", "pptx" or "png".
 #' @return A raw vector containing the file bytes.
 #' @export
 gw_render_binary <- function(x, format, options = NULL) {
@@ -212,7 +212,7 @@ gw_render_binary <- function(x, format, options = NULL) {
 #' `writeBin()`.
 #'
 #' The extensions are `.html`, `.tex` (latex), `.typ` (typst), `.rtf`, `.svg`,
-#' `.txt` (ansi), `.docx`, `.xlsx` and `.pptx`, in any case. `.json` is both
+#' `.txt` (ansi), `.docx`, `.xlsx`, `.pptx` and `.png`, in any case. `.json` is both
 #' "pandoc" and "quarto", so it needs `format`. A `.txt` file is plain text (no
 #' ANSI escape codes) unless you pass `color = TRUE`. Nothing is written if the
 #' table, format or options are invalid.
@@ -302,3 +302,7 @@ gw_render_xlsx <- function(x, ...) gw_render_binary(x, "xlsx", list(...))
 #' @rdname gw_render_format
 #' @export
 gw_render_pptx <- function(x, ...) gw_render_binary(x, "pptx", list(...))
+
+#' @rdname gw_render_format
+#' @export
+gw_render_png <- function(x, ...) gw_render_binary(x, "png", list(...))
