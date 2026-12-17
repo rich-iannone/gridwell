@@ -62,14 +62,29 @@ class _Cells(HTMLParser):
             self.cell[3].append(("^" + data.strip()) if self.in_mark else data.strip())
 
 
+def light_look(css, light_text):
+    """A style attribute as Great Tables draws it in light mode, the look the IR has.
+    Since 1.3.0 it draws for dark mode too: a color as `light-dark(<color>, <its
+    dark-mode color>)`, and the text on a fill in the table's text color that suits
+    it, `var(--_gt-text-dark)` (the inherited one) or `var(--_gt-text-light)`."""
+    out = []
+    for decl in css.split(";"):
+        decl = re.sub(r"light-dark\(\s*([^,()]+?)\s*,.*\)$", r"\1", decl.strip())
+        if re.fullmatch(r"color:\s*(var\(--_gt-text-dark\)|currentcolor)", decl):
+            continue
+        out.append(decl.replace("var(--_gt-text-light)", light_text))
+    return "; ".join(d for d in out if d)
+
+
 def drawn(gt_obj):
     """What Great Tables draws, by part: each cell's text and marks with its style
-    attribute read as the IR's style definitions."""
+    attribute (in light mode) read as the IR's style definitions."""
     parser = _Cells()
     parser.feed(gt_obj.as_raw_html())
+    light_text = gt_obj._options.table_font_color_light.value
     parts = {"head": {}, "body": [], "footnotes": [], "source_notes": []}
     for section, classes, css, tokens in parser.cells:
-        entry = (tokens, _css_style(css))
+        entry = (tokens, _css_style(light_look(css, light_text)))
         if "gt_title" in classes:
             parts["title"] = entry
         elif "gt_subtitle" in classes:
@@ -258,6 +273,18 @@ def test_source_notes_on_one_line_are_styled_too():
     # Great Tables draws the line styled too since its fix (1.1.0 drew it without).
     assert theirs == ({} if _version(great_tables.__version__) <= (1, 1, 0) else styled)
 
+
+
+@pytest.mark.xfail(
+    _version(great_tables.__version__) >= (1, 3, 0),
+    reason="neither emitter writes the light text Great Tables 1.3.0 draws on a dark fill",
+    strict=True,
+)
+def test_a_dark_fills_text_is_light_as_great_tables_draws_it():
+    gt_obj = GT(exibble[["num"]].head(1)).tab_style(style.fill("#FF0000"), loc.body())
+    # Great Tables 1.3.0 draws the text on it in `table_font_color_light` (white); before
+    # that, in the table's text color, as the IR has it.
+    assert emitted(gt_obj)[1]["body"] == drawn(gt_obj)["body"]
 
 def _nodes(ir):
     """Every content node of the IR."""
@@ -632,7 +659,7 @@ def test_merged_stub_cells_are_styled_and_marked_as_great_tables_draws_them(as_c
         stub_tables()
         .tab_options(row_group_as_column=as_column)
         .tab_stubhead(["A", "B"])
-        .tab_style(style.fill("#FF0000"), loc.stub(rows=[1], columns="o"))
+        .tab_style(style.fill("#FFCCCC"), loc.stub(rows=[1], columns="o"))
         .tab_style(style.text(color="#000001"), loc.stub(rows=[2]))
         .tab_style(style.text(color="#000002"), loc.row_groups(rows=[1]))
         .tab_footnote("Outer.", loc.stub(rows=[1], columns="o"))
@@ -645,7 +672,7 @@ def test_merged_stub_cells_are_styled_and_marked_as_great_tables_draws_them(as_c
     assert ours == theirs
     # Not vacuous: a style and a mark on a merged cell, as given for a row it covers.
     body = [b for b in theirs["body"] if b[0][0] in ("x", "y")]
-    assert body[0] == (["x", "^4"], {"background_color": "#FF0000"})
+    assert body[0] == (["x", "^4"], {"background_color": "#FFCCCC"})
     assert body[1:] == [(["y"], {"color": "#000001"}), (["x"], {})]
     assert gridwell.Table(json.dumps(ir)).validate() == []
 

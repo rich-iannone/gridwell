@@ -2,7 +2,7 @@
 title: "gt Integration"
 ---
 
-Gridwell integrates with [gt](https://gt.rstudio.com/) to render gt table objects to all 11
+Gridwell integrates with [gt](https://gt.rstudio.com/) to render gt table objects to all 12
 output formats from R.
 
 ## Quick Start

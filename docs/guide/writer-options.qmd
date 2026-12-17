@@ -128,3 +128,20 @@ RTF, Pandoc and DOCX have no options of their own; they accept only `raw`
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `base_styles` | boolean | `true` | Draw the rules of gridwell's default look, the same as HTML's base stylesheet (gt's rules: the table's top and bottom, under the column labels, between rows, around group labels, right of the stub, under spanners, above the title and below the notes, and a double rule above the grand summary); the table's own borders still win. `false`: only the table's own borders, same layout |
+
+### `png`
+
+The SVG image, drawn with the bundled Roboto, so there is no `font_family`; the layout options are `svg`'s.
+
+| Option | Type | Default | Meaning |
+|---|---|---|---|
+| `zoom` | number | `2` | Pixels per CSS px (greater than 0, at most 16): `2` is sharp on a high-density screen, `1` is the table at its natural size. An image of more than 50 million pixels is an error |
+| `margin` | number | `0` | Space around the table in CSS px (0–10000), filled with `background` |
+| `background` | string | `"white"` | The color under the table: a CSS color, or `"transparent"` for none |
+| `system_fonts` | boolean | `true` | Draw what Roboto lacks (CJK, Arabic, emoji, …) with the fonts installed on the machine. `false`: Roboto alone, so the image is the same on every machine, but what Roboto lacks is drawn as empty boxes |
+| `font_size` | number | `16` | Base font size in px (greater than 0, at most 10000) |
+| `row_height` | number | `0` | Minimum row height in px (0–10000); `0`: rows are as tall as their content |
+| `cell_padding_x` | number | `5` | Horizontal padding of body cells in px (0–10000); column labels and spanners use the default look's own |
+| `cell_padding_y` | number | `8` | Vertical padding of body cells in px (0–10000) |
+| `default_col_width` | number | `120` | Heading and note lines wrap at the larger of the table's width and eight times this, in px (about a page) |
+| `base_styles` | boolean | `true` | Draw gridwell's default look, as `svg` does; the table's own styles still win. `false`: no rules and black text, same layout |

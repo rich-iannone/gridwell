@@ -30,7 +30,7 @@ added newline), so there is no choosing between \code{writeLines()} and
 }
 \details{
 The extensions are \code{.html}, \code{.tex} (latex), \code{.typ} (typst), \code{.rtf}, \code{.svg},
-\code{.txt} (ansi), \code{.docx}, \code{.xlsx} and \code{.pptx}, in any case. \code{.json} is both
+\code{.txt} (ansi), \code{.docx}, \code{.xlsx}, \code{.pptx} and \code{.png}, in any case. \code{.json} is both
 "pandoc" and "quarto", so it needs \code{format}. A \code{.txt} file is plain text (no
 ANSI escape codes) unless you pass \code{color = TRUE}. Nothing is written if the
 table, format or options are invalid.

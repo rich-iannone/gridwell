@@ -128,7 +128,7 @@ struct GridwellBinaryResult gridwell_render_binary(const struct GridwellTable *t
                                                    struct GridwellError **err);
 
 // Render a table to a binary format (`GRIDWELL_FORMAT_BINARY`: "docx", "xlsx",
-// "pptx").
+// "pptx", "png").
 //
 // Validation, options and errors are as for `gridwell_render_text_with_options`.
 //

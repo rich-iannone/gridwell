@@ -24,8 +24,8 @@ let html = gridwell::render(&table, "html", None)?;
 ### Features
 
 Each format is a cargo feature named as the format is: `html`, `latex`, `typst`,
-`rtf`, `svg`, `ansi`, `pandoc`, `quarto`, `docx`, `xlsx` and `pptx`. Every one is on
-by default. A format whose feature is off isn't built and isn't in the registry, so
+`rtf`, `svg`, `ansi`, `pandoc`, `quarto`, `docx`, `xlsx`, `pptx` and `png`. Every one
+is on by default. A format whose feature is off isn't built and isn't in the registry, so
 asking for it by name is an `UnknownFormat` error; `gridwell::display_html` needs
 `html`.
 
@@ -58,6 +58,7 @@ packages are built with every format.
 | `gridwell-writer-docx` | Word renderer |
 | `gridwell-writer-xlsx` | Excel renderer |
 | `gridwell-writer-pptx` | PowerPoint renderer |
+| `gridwell-writer-png` | PNG renderer: the SVG, rasterized (bundles Roboto, under the SIL Open Font License 1.1) |
 
 ## Parsing
 

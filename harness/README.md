@@ -3,7 +3,8 @@
 A single corpus of example tables, rendered to every output format, verified two
 ways:
 
-1. **Textual snapshots** (`insta`) — the hard regression gate on *all* 11 writers.
+1. **Textual snapshots** (`insta`) — the hard regression gate on *all* 11 text and Office writers (PNG, an image
+   of the SVG, is checked by its own tests).
 2. **Visual gallery + image diff** — rendered PNGs you can *see*, with an
    automated perceptual diff on a small deterministic subset.
 

@@ -361,6 +361,7 @@ GOOD = """
     assert_type(t.render_docx(), bytes)
     assert_type(t.render_xlsx(base_styles=False), bytes)
     assert_type(t.render_pptx(base_styles=False), bytes)
+    assert_type(t.render_png(zoom=1, background="transparent"), bytes)
     assert_type(t._repr_html_(), str | None)
     assert_type(repr(t), str)
     info = gridwell.formats()[0]

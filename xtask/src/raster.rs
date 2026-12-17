@@ -83,6 +83,7 @@ pub fn rasterize(
             Some(bin) => browser_svg(bin, output_path, png_path),
             None => RasterOutcome::Unavailable("chromium"),
         },
+        Raster::Image => image(output_path, png_path),
         Raster::Typst => match &tools.typst {
             Some(bin) => typst(bin, output_path, png_path, work_dir),
             None => RasterOutcome::Unavailable("typst"),
@@ -178,6 +179,14 @@ fn browser_svg(bin: &str, svg: &Path, png: &Path) -> RasterOutcome {
     }
     add_margin(png, MARGIN);
     crop_to_content(png);
+    RasterOutcome::Png(png.to_path_buf())
+}
+
+fn image(src: &Path, png: &Path) -> RasterOutcome {
+    if let Err(e) = std::fs::copy(src, png) {
+        return RasterOutcome::Failed(format!("copy {}: {e}", src.display()));
+    }
+    add_margin(png, MARGIN);
     RasterOutcome::Png(png.to_path_buf())
 }
 

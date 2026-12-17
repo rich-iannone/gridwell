@@ -40,9 +40,9 @@ gridwell convert [OPTIONS] -o <FILE> [INPUT]
   is given, when it is inferred from the file extension
 - `-o, --output <FILE>` — Output file (defaults to stdout for text; required for
   binary). The extension picks the format: `.html`, `.tex`, `.typ`, `.rtf`, `.svg`,
-  `.txt` (ansi), `.docx`, `.xlsx`, `.pptx`. `.json` is both pandoc and quarto, so it
-  needs `--to`; `--to` always wins over the extension. A `.txt` (ansi) file is plain
-  text unless the options set `"color": true`
+  `.txt` (ansi), `.docx`, `.xlsx`, `.pptx`, `.png`. `.json` is both pandoc and quarto,
+  so it needs `--to`; `--to` always wins over the extension. A `.txt` (ansi) file is
+  plain text unless the options set `"color": true`
 - `-O, --options <JSON>` — [Writer options](writer-options.qmd) as a JSON object
 - `--options-file <FILE>` — Read writer options from a JSON file
 
@@ -238,6 +238,7 @@ Supported output formats:
     docx     Microsoft Word document (.docx)
     xlsx     Microsoft Excel workbook (.xlsx)
     pptx     Microsoft PowerPoint slide (.pptx)
+    png      PNG image (the SVG image, rasterized; no browser) (.png, experimental)
 
 Experimental formats write valid output with every cell, but their styling
 is best-effort and may change between releases.

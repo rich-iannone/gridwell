@@ -5,7 +5,7 @@
 use gridwell::{RenderError, Table};
 
 /// Every format with whether its feature is on, in registry order.
-const FORMATS: [(&str, bool); 11] = [
+const FORMATS: [(&str, bool); 12] = [
     ("html", cfg!(feature = "html")),
     ("latex", cfg!(feature = "latex")),
     ("typst", cfg!(feature = "typst")),
@@ -17,6 +17,7 @@ const FORMATS: [(&str, bool); 11] = [
     ("docx", cfg!(feature = "docx")),
     ("xlsx", cfg!(feature = "xlsx")),
     ("pptx", cfg!(feature = "pptx")),
+    ("png", cfg!(feature = "png")),
 ];
 
 fn table() -> Table {
@@ -82,6 +83,7 @@ fn each_writer_is_in_the_crate_with_its_feature() {
     writer!("docx", gridwell::docx::render_docx);
     writer!("xlsx", gridwell::xlsx::render_xlsx);
     writer!("pptx", gridwell::pptx::render_pptx);
+    writer!("png", gridwell::png::render_png);
     assert_eq!(found, gridwell::names());
 }
 

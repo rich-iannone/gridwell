@@ -1,0 +1,31 @@
+[package]
+name = "gridwell-writer-png"
+version.workspace = true
+edition.workspace = true
+# The code is MIT; the bundled Roboto fonts (fonts/) are under the SIL Open Font
+# License 1.1.
+license = "MIT AND OFL-1.1"
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+description = "PNG writer for gridwell (experimental): the SVG writer's image, rasterized with resvg and a bundled Roboto"
+
+[dependencies]
+gridwell-ir = { workspace = true }
+gridwell-core = { workspace = true }
+gridwell-layout = { workspace = true }
+gridwell-writer-svg = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+# resvg 0.51 needs Rust 1.89; 0.50 is the last on the workspace's 1.85. No
+# `svgz` (the writer's SVG is plain text); system fonts are the fallback for what
+# the bundled Roboto lacks; raster images draw embedded JPEG, GIF and WebP.
+resvg = { version = "0.50", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
+# The character maps of the fonts (as usvg reads them), for what no font has.
+skrifa = { version = "0.49", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+gridwell-testkit = { workspace = true }
+serde_json = { workspace = true }

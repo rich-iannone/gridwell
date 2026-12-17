@@ -55,10 +55,12 @@ same_gt = pytest.mark.skipif(
 
 
 def test_the_references_use_great_tables_own_emitter_once_there_is_one():
-    # make.py uses it when there is one; references made before need regenerating
-    # (with any Great Tables version: the first with `as_gridwell()` is a newer one).
+    # make.py uses it when there is one, so references made with gridwell's copy need
+    # regenerating once the installed Great Tables has it. With an older one (as the
+    # Great Tables floor job runs) the references can be newer than it.
     upstream = has_upstream(next(iter(CASES.values()))["build"]())
-    assert EMITTER == ("upstream" if upstream else "gridwell"), "regenerate with make.py"
+    if upstream or SAME_GT:
+        assert EMITTER == ("upstream" if upstream else "gridwell"), "regenerate with make.py"
 
 
 @same_gt

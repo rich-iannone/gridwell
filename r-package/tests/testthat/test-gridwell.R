@@ -156,6 +156,19 @@ test_that("gw_render_pptx produces ZIP bytes", {
     expect_false(identical(bare, data))
 })
 
+test_that("gw_render_png produces PNG bytes", {
+    json <- load_fixture("minimal/minimal_1x1.json")
+    tbl <- gw_parse_ir(json)
+    data <- gw_render_png(tbl, system_fonts = FALSE)
+    expect_true(is.raw(data))
+    expect_equal(data[1:8], as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)))
+    # Twice the zoom: twice the width (bytes 17-20, in the IHDR chunk).
+    width <- function(png) sum(as.integer(png[17:20]) * 256^(3:0))
+    larger <- gw_render_png(tbl, system_fonts = FALSE, zoom = 4)
+    expect_equal(width(larger), 2 * width(data))
+    expect_error(gw_render_png(tbl, zoom = 0), "zoom")
+})
+
 test_that("gw_render_binary dispatches by format", {
     json <- load_fixture("minimal/minimal_1x1.json")
     tbl <- gw_parse_ir(json)
@@ -176,7 +189,7 @@ text_renderers <- list(
     gw_render_html, gw_render_latex, gw_render_typst, gw_render_rtf,
     gw_render_svg, gw_render_ansi, gw_render_pandoc, gw_render_quarto
 )
-binary_renderers <- list(gw_render_docx, gw_render_xlsx, gw_render_pptx)
+binary_renderers <- list(gw_render_docx, gw_render_xlsx, gw_render_pptx, gw_render_png)
 
 test_that("every renderer refuses invalid IR with the validation errors", {
     tbl <- gw_parse_ir(load_fixture("invalid/span_overflow_right.json"))
@@ -191,7 +204,7 @@ test_that("gw_render and gw_render_binary refuse invalid IR", {
     for (fmt in c("html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto")) {
         expect_error(gw_render(tbl, fmt), "[COL_COUNT]", fixed = TRUE)
     }
-    for (fmt in c("docx", "xlsx", "pptx")) {
+    for (fmt in c("docx", "xlsx", "pptx", "png")) {
         expect_error(gw_render_binary(tbl, fmt), "[COL_COUNT]", fixed = TRUE)
     }
 })
@@ -343,12 +356,12 @@ test_that("gw_formats lists every format with its options", {
     expect_equal(
         f$name,
         c("html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto",
-          "docx", "xlsx", "pptx")
+          "docx", "xlsx", "pptx", "png")
     )
     expect_equal(f$kind[f$name == "docx"], "binary")
     expect_equal(f$extension[f$name == "quarto"], "json")
     expect_type(f$experimental, "logical")
-    expect_identical(f$name[f$experimental], c("svg", "ansi", "pandoc", "quarto"))
+    expect_identical(f$name[f$experimental], c("svg", "ansi", "pandoc", "quarto", "png"))
     html_opts <- jsonlite::fromJSON(f$options[f$name == "html"])
     expect_equal(html_opts$class_prefix, "gw")
     for (opts in f$options) {
@@ -409,7 +422,7 @@ test_that("text and binary entry points reject the other kind", {
 
 save_extensions <- c(
     html = "html", tex = "latex", typ = "typst", rtf = "rtf", svg = "svg",
-    docx = "docx", xlsx = "xlsx", pptx = "pptx"
+    docx = "docx", xlsx = "xlsx", pptx = "pptx", png = "png"
 )
 
 read_file_bytes <- function(path) readBin(path, "raw", file.size(path))

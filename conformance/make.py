@@ -40,6 +40,8 @@ GT_REF = ROOT / "harness" / "gt-reference"
 PY_REF = ROOT / "harness" / "gt-reference-py"
 # Each package's possessive, for messages.
 PACKAGES = {"gt": "gt's", "great_tables": "Great Tables'"}
+# Each emitter a manifest names (`ir_emitter`), for the same.
+EMITTERS = {"gridwell": "gridwell's", **PACKAGES}
 
 
 def manifest(ref: Path) -> dict:
@@ -75,7 +77,7 @@ def expected_grid(name: str, ref: Path, package: str, version: str, m: dict) -> 
         "producer": {"package": package, "version": version},
         "source": {
             "L1": f"{rel(html)} ({PACKAGES[package]} HTML)",
-            "L2, L3": f"{rel(ir)} ({m['ir_emitter']}'s emitter, reviewed)",
+            "L2, L3": f"{rel(ir)} ({EMITTERS[m['ir_emitter']]} emitter, reviewed)",
         },
         "grid": grid["grid"],
     }

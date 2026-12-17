@@ -15,7 +15,8 @@
         feature = "quarto",
         feature = "docx",
         feature = "xlsx",
-        feature = "pptx"
+        feature = "pptx",
+        feature = "png"
     )),
     allow(dead_code, unused_imports, unused_macros)
 )]
@@ -54,6 +55,8 @@ pub static REGISTRY: &[&dyn Writer] = &[
     &Xlsx,
     #[cfg(feature = "pptx")]
     &Pptx,
+    #[cfg(feature = "png")]
+    &Png,
 ];
 
 /// Deserialize a format's options: `None`/`null` gives the defaults; anything else
@@ -264,7 +267,7 @@ define_format!(
     Svg, "svg", "SVG image (standalone, measured layout)", Text, "svg", "image/svg+xml",
     experimental: true,
     options: gridwell_writer_svg::SvgConfig,
-    check: check_svg,
+    check: gridwell_writer_svg::check_config,
     render: |t, o| gridwell_writer_svg::SvgWriter::with_config(o).render(t),
     unsupported: gridwell_writer_svg::unsupported,
 );
@@ -324,38 +327,12 @@ define_format!(
     render: |t, o| gridwell_writer_pptx::PptxWriter::with_config(o).render(t),
     unsupported: gridwell_writer_pptx::unsupported,
 );
-
-/// SVG sizes must be finite and positive (padding may be zero), and the font
-/// family is written into a `<style>` block, so it is limited to the characters a
-/// font list needs.
-#[cfg(feature = "svg")]
-fn check_svg(o: &gridwell_writer_svg::SvgConfig) -> Result<(), String> {
-    for (field, v, zero_ok) in [
-        ("font_size", o.font_size, false),
-        ("row_height", o.row_height, true),
-        ("default_col_width", o.default_col_width, false),
-        ("cell_padding_x", o.cell_padding_x, true),
-        ("cell_padding_y", o.cell_padding_y, true),
-    ] {
-        let ok = v.is_finite() && (v > 0.0 || (zero_ok && v == 0.0)) && v <= 10_000.0;
-        if !ok {
-            let range = if zero_ok {
-                "0–10000"
-            } else {
-                "greater than 0, at most 10000"
-            };
-            return Err(format!("{field} must be {range}; got {v}"));
-        }
-    }
-    let family_ok = !o.font_family.trim().is_empty()
-        && o.font_family
-            .chars()
-            .all(|c| c.is_alphanumeric() || matches!(c, ' ' | ',' | '-' | '_' | '.' | '"' | '\''));
-    if !family_ok {
-        return Err(format!(
-            "font_family may contain only letters, digits, spaces, quotes and , - _ .; got {:?}",
-            o.font_family
-        ));
-    }
-    Ok(())
-}
+#[cfg(feature = "png")]
+define_format!(
+    Png, "png", "PNG image (the SVG image, rasterized; no browser)", Binary, "png", "image/png",
+    experimental: true,
+    options: gridwell_writer_png::PngConfig,
+    check: gridwell_writer_png::check_config,
+    render: |t, o| gridwell_writer_png::PngWriter::with_config(o).render(t),
+    unsupported: gridwell_writer_png::unsupported,
+);

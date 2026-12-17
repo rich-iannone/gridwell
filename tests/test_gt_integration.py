@@ -1103,9 +1103,14 @@ def test_a_stub_indent_is_the_level_times_the_indent_length():
     )
     ir = own_ir(gt_obj)
     assert stub_indents(ir) == [("a", None), ("b", "15px"), ("c", None), ("d", "25px")]
-    # As Great Tables indents them (its classes, `calc(5px * 3)` in its CSS); not summary rows.
+    # As Great Tables indents them (its classes, 5px times the level in its CSS, through a
+    # CSS variable since 1.3.0); not summary rows.
     assert html_indents(gt_obj) == [("a", 0), ("b", 3), ("Sum", 0), ("c", 0), ("d", 5), ("Sum", 0)]
-    assert "gt_indent_3 { text-indent: calc(5px * 3); }" in gt_obj.as_raw_html()
+    html = gt_obj.as_raw_html()
+    assert (
+        "gt_indent_3 { text-indent: calc(5px * 3); }" in html
+        or "gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }" in html
+    )
     summaries = [c for g in ir["table"]["tbody"] for r in g["summary_rows"] for c in r["cells"]]
     assert not any("indent" in defs_of(ir, c["style_id"]) for c in summaries)
     # Body cells aren't indented.

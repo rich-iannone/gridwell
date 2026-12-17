@@ -12,6 +12,7 @@ members = [
     "crates/gridwell-writer-typst",
     "crates/gridwell-writer-rtf",
     "crates/gridwell-writer-svg",
+    "crates/gridwell-writer-png",
     "crates/gridwell-writer-ansi",
     "crates/gridwell-writer-pandoc",
     "crates/gridwell-writer-quarto",
@@ -42,6 +43,7 @@ default-members = [
     "crates/gridwell-writer-typst",
     "crates/gridwell-writer-rtf",
     "crates/gridwell-writer-svg",
+    "crates/gridwell-writer-png",
     "crates/gridwell-writer-ansi",
     "crates/gridwell-writer-pandoc",
     "crates/gridwell-writer-quarto",
@@ -83,6 +85,7 @@ gridwell-writer-latex = { path = "crates/gridwell-writer-latex", version = "0.1.
 gridwell-writer-typst = { path = "crates/gridwell-writer-typst", version = "0.1.0" }
 gridwell-writer-rtf = { path = "crates/gridwell-writer-rtf", version = "0.1.0" }
 gridwell-writer-svg = { path = "crates/gridwell-writer-svg", version = "0.1.0" }
+gridwell-writer-png = { path = "crates/gridwell-writer-png", version = "0.1.0" }
 gridwell-writer-ansi = { path = "crates/gridwell-writer-ansi", version = "0.1.0" }
 gridwell-writer-pandoc = { path = "crates/gridwell-writer-pandoc", version = "0.1.0" }
 gridwell-writer-quarto = { path = "crates/gridwell-writer-quarto", version = "0.1.0" }

@@ -86,7 +86,13 @@ fn published_crates_carry_the_metadata_crates_io_shows() {
                 "{name}: no {field}"
             );
         }
-        assert_eq!(p["license"], "MIT", "{name}");
+        // The PNG writer bundles Roboto, which is under its own license.
+        let expected = if name == "gridwell-writer-png" {
+            "MIT AND OFL-1.1"
+        } else {
+            "MIT"
+        };
+        assert_eq!(p["license"], expected, "{name}");
         for field in ["keywords", "categories"] {
             let list = strings(&p[field]);
             assert!((1..=5).contains(&list.len()), "{name}: {field} {list:?}");
@@ -196,7 +202,7 @@ fn every_format_is_a_feature_on_by_default() {
     let m = metadata();
     let all = packages(&m);
     let formats = formats();
-    assert_eq!(formats.len(), 11);
+    assert_eq!(formats.len(), 12);
     let writers: BTreeSet<String> = all
         .keys()
         .filter_map(|n| n.strip_prefix("gridwell-writer-"))

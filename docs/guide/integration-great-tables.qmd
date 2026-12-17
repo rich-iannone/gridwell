@@ -3,7 +3,7 @@ title: "Great Tables Integration"
 ---
 
 Gridwell integrates with [Great Tables](https://posit-dev.github.io/great-tables/) to render
-GT objects to all 11 output formats from Python.
+GT objects to all 12 output formats from Python.
 
 ## Installation
 

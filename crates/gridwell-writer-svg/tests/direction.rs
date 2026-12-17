@@ -7,7 +7,7 @@
 use gridwell_ir::style::Padding;
 use gridwell_ir::{Table, TextDirection};
 use gridwell_testkit::examples::directed;
-use gridwell_writer_svg::render_svg;
+use gridwell_writer_svg::{render_svg, SvgWriter};
 
 fn attr(tag: &str, name: &str) -> Option<String> {
     let key = format!(" {name}=\"");
@@ -207,4 +207,58 @@ fn the_language_is_the_drawings() {
     );
     let svg = render_svg(&directed(Some(TextDirection::Rtl), None)).unwrap();
     assert!(!svg[..svg.find('>').unwrap()].contains("xml:lang"), "{svg}");
+}
+
+#[test]
+fn for_resvg_right_to_left_text_is_placed_by_its_physical_edge() {
+    // resvg ignores `direction`: the line is anchored at the same point by the
+    // physical edge the anchor means there, and embedded right to left.
+    let table = directed(Some(TextDirection::Rtl), Some("ar"));
+    let edges = |svg: &str| -> Vec<(String, String, &'static str)> {
+        svg.split("<text ")
+            .skip(1)
+            .map(|t| {
+                let close = t.find('>').unwrap();
+                let tag = format!(" {}", &t[..close]);
+                let text = t[close + 1..t.find("</text>").unwrap()].to_string();
+                let rtl = attr(&tag, "direction").as_deref() == Some("rtl");
+                let edge = match (attr(&tag, "text-anchor").as_deref(), rtl) {
+                    (Some("middle"), _) => "middle",
+                    (Some("end"), false) | (None, true) => "right",
+                    _ => "left",
+                };
+                (attr(&tag, "x").unwrap(), text, edge)
+            })
+            .collect()
+    };
+    let any = edges(&SvgWriter::new().render(&table).unwrap());
+    let resvg_svg = SvgWriter::new().render_for_resvg(&table).unwrap();
+    let resvg = edges(&resvg_svg);
+    assert_eq!(any.len(), resvg.len());
+    for (a, r) in any.iter().zip(&resvg) {
+        assert_eq!(
+            (&a.0, format!("\u{202B}{}\u{202C}", a.1), a.2),
+            (&r.0, r.1.clone(), r.2)
+        );
+    }
+    assert!(any.iter().any(|a| a.2 == "left") && any.iter().any(|a| a.2 == "right"));
+    assert!(!resvg_svg.contains("direction=") && !resvg_svg.contains("textLength="));
+    // Left to right, the same SVG but for `textLength`.
+    let ltr = directed(None, Some("ar"));
+    let strip = |s: String| {
+        s.split(" textLength=\"")
+            .enumerate()
+            .map(|(i, p)| {
+                if i == 0 {
+                    p
+                } else {
+                    &p[p.find('"').unwrap() + 1..]
+                }
+            })
+            .collect::<String>()
+    };
+    assert_eq!(
+        strip(SvgWriter::new().render(&ltr).unwrap()),
+        SvgWriter::new().render_for_resvg(&ltr).unwrap()
+    );
 }

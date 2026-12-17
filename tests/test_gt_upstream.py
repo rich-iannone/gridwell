@@ -1,10 +1,12 @@
 """Delegation: `gt_to_ir()` uses Great Tables' own emitter (`GT.as_gridwell()`) when the
 installed Great Tables has one, and gridwell's copy otherwise.
 
-No released Great Tables has `as_gridwell()` yet, so these tests give `GT` one.
+Great Tables has had `as_gridwell()` since 1.2.0; these tests give `GT` one, or take it
+away, so they hold with any Great Tables.
 """
 
 import json
+import re
 import warnings
 
 import pytest
@@ -77,12 +79,16 @@ def no_warnings():
         yield
 
 
+def test_great_tables_has_as_gridwell_since_1_2(table):
+    # (A development version between 1.1.0 and 1.2.0 may or may not have it.)
+    version = tuple(int(n) for n in re.match(r"(\d+)\.(\d+)", great_tables.__version__).groups())
+    if version >= (1, 2):
+        assert has_upstream(table)
+    elif version <= (1, 1) and "dev" not in great_tables.__version__:
+        assert not has_upstream(table)
+
+
 # ─── Without an upstream emitter ───
-
-
-def test_great_tables_has_no_as_gridwell_yet(table):
-    # When one lands, these tests still hold; the reference sets then switch (make.py).
-    assert not has_upstream(table)
 
 
 def test_an_as_gridwell_that_isnt_a_method_isnt_used(table, ours, monkeypatch, no_warnings):

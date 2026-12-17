@@ -10,7 +10,7 @@ gw_render_binary(x, format, options = NULL)
 \item{x}{A table: a \code{gw_table} from \code{\link[=gw_parse_ir]{gw_parse_ir()}}, a gt table, or table IR
 as a JSON string (see \code{\link[=as_gw_table]{as_gw_table()}}).}
 
-\item{format}{A binary format name: "docx", "xlsx" or "pptx".}
+\item{format}{A binary format name: "docx", "xlsx", "pptx" or "png".}
 
 \item{options}{Writer options: \code{NULL} for the defaults, a named list, or a JSON
 string. Unknown options are an error. See \code{\link[=gw_formats]{gw_formats()}} for each format's

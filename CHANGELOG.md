@@ -7,6 +7,13 @@ a GitHub Release on a `py-vX.Y.Z` tag.
 
 ### Formats
 
+- PNG, a new experimental format: the SVG image of the table, drawn to pixels in
+  the process by resvg, so no browser is needed. Text is drawn in the bundled Roboto
+  (under the SIL Open Font License 1.1), the font the SVG layout measures, with
+  installed fonts for what Roboto lacks. Its options are `zoom`, `margin`,
+  `background` and `system_fonts`, plus SVG's layout options. A character no font
+  has is warned for as `glyphs`. It's `render_png()` in Python, `gw_render_png()`
+  in R, and `.png` for `save`, `gw_save()` and `gridwell convert`.
 - A Typst table is one block, so it can be `#include`d in a document (such as a
   Quarto document's raw Typst block): the text after it no longer runs on from its
   last note. In a figure, its title and notes line up with the table instead of

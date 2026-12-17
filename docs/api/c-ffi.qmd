@@ -56,7 +56,7 @@ GridwellError *gridwell_validate(const GridwellTable *table);
 GridwellTextResult gridwell_render_text(
     const GridwellTable *table, const char *format, GridwellError **err);
 
-// Render binary (docx, xlsx, pptx)
+// Render binary (docx, xlsx, pptx, png)
 GridwellBinaryResult gridwell_render_binary(
     const GridwellTable *table, const char *format, GridwellError **err);
 

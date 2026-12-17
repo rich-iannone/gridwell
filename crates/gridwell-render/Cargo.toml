@@ -25,6 +25,7 @@ gridwell-writer-quarto = { workspace = true, optional = true }
 gridwell-writer-docx = { workspace = true, optional = true }
 gridwell-writer-xlsx = { workspace = true, optional = true }
 gridwell-writer-pptx = { workspace = true, optional = true }
+gridwell-writer-png = { workspace = true, optional = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
@@ -32,7 +33,7 @@ thiserror = { workspace = true }
 [features]
 # One feature per format, named as the format is; a format that is off isn't in
 # the registry. Every format is on by default.
-default = ["html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto", "docx", "xlsx", "pptx"]
+default = ["html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto", "docx", "xlsx", "pptx", "png"]
 html = ["dep:gridwell-writer-html"]
 latex = ["dep:gridwell-writer-latex"]
 typst = ["dep:gridwell-writer-typst"]
@@ -44,6 +45,7 @@ quarto = ["dep:gridwell-writer-quarto"]
 docx = ["dep:gridwell-writer-docx"]
 xlsx = ["dep:gridwell-writer-xlsx"]
 pptx = ["dep:gridwell-writer-pptx"]
+png = ["dep:gridwell-writer-png"]
 
 [dev-dependencies]
 gridwell-ooxml = { workspace = true }

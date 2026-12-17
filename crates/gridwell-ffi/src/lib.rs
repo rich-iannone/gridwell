@@ -239,7 +239,7 @@ pub unsafe extern "C" fn gridwell_render_binary(
 }
 
 /// Render a table to a binary format (`GRIDWELL_FORMAT_BINARY`: "docx", "xlsx",
-/// "pptx").
+/// "pptx", "png").
 ///
 /// Validation, options and errors are as for `gridwell_render_text_with_options`.
 ///

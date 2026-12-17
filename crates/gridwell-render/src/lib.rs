@@ -66,7 +66,7 @@ pub use gridwell_layout::SectionKind;
 pub enum OutputKind {
     /// UTF-8 text.
     Text,
-    /// A binary file (an OOXML zip package).
+    /// A binary file (an OOXML zip package, or a PNG image).
     Binary,
 }
 
@@ -184,7 +184,7 @@ pub trait Writer: Send + Sync {
     /// Whether the format is experimental. Its output is valid and has every cell,
     /// but it isn't held to the feature matrix: styling is best-effort, and how the
     /// table looks may change between releases. (SVG, ANSI, Pandoc, Quarto and
-    /// PPTX, for now.)
+    /// PNG, for now.)
     fn experimental(&self) -> bool;
     /// The options this format accepts, with their default values: `raw`, which
     /// every format takes (see [Raw markup](#raw-markup)), and the format's own.

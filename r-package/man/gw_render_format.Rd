@@ -13,6 +13,7 @@
 \alias{gw_render_docx}
 \alias{gw_render_xlsx}
 \alias{gw_render_pptx}
+\alias{gw_render_png}
 \title{Render a table to a specific format.}
 \usage{
 gw_render_html(x, ...)
@@ -36,6 +37,8 @@ gw_render_docx(x, ...)
 gw_render_xlsx(x, ...)
 
 gw_render_pptx(x, ...)
+
+gw_render_png(x, ...)
 }
 \arguments{
 \item{x}{A table: a \code{gw_table} from \code{\link[=gw_parse_ir]{gw_parse_ir()}}, a gt table, or table IR
