@@ -99,13 +99,14 @@ class Table:
         options, and `ValueError` for an unknown or binary format."""
 
     def render_binary(self, format: str, options: dict[str, Any] | None = None) -> bytes:
-        """Render the table to a binary format ("docx", "xlsx", "pptx"), returning bytes."""
+        """Render the table to a binary format ("docx", "xlsx", "pptx", "png"), returning
+        bytes."""
 
     def save(self, path: _PathT, format: str | None = None, **options: Any) -> _PathT:
         """Render the table and write it to `path` (a str or `os.PathLike`), returning
         `path`. The format is inferred from the extension (`.html`, `.tex`, `.typ`,
-        `.rtf`, `.svg`, `.txt` for ansi, `.docx`, `.xlsx`, `.pptx`) unless `format`
-        is given; `.json` is ambiguous (pandoc or quarto), so it needs `format`.
+        `.rtf`, `.svg`, `.txt` for ansi, `.docx`, `.xlsx`, `.pptx`, `.png`) unless
+        `format` is given; `.json` is ambiguous (pandoc or quarto), so it needs `format`.
         Writer options are keyword arguments. The bytes are written unchanged (text
         as UTF-8, no added newline), and `.txt` files are plain text unless
         `color=True`.
@@ -198,6 +199,25 @@ class Table:
 
     def render_pptx(self, *, base_styles: bool = True, raw: bool = True) -> bytes:
         """Render the table to a PPTX file (returns bytes). Options: base_styles, raw."""
+
+    def render_png(
+        self,
+        *,
+        zoom: float = 2.0,
+        margin: float = 0.0,
+        background: str = "white",
+        system_fonts: bool = True,
+        font_size: float = 16.0,
+        row_height: float = 0.0,
+        cell_padding_x: float = 5.0,
+        cell_padding_y: float = 8.0,
+        default_col_width: float = 120.0,
+        base_styles: bool = True,
+        raw: bool = True,
+    ) -> bytes:
+        """Render the table to a PNG image (returns bytes), with no browser. Options:
+        zoom, margin, background, system_fonts, font_size, row_height,
+        cell_padding_x, cell_padding_y, default_col_width, base_styles, raw."""
 
     def __repr__(self) -> str: ...
     def __str__(self) -> str: ...
