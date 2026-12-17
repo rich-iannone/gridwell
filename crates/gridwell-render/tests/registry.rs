@@ -31,7 +31,7 @@ fn registry_metadata_is_complete_and_consistent() {
         names(),
         [
             "html", "latex", "typst", "rtf", "svg", "ansi", "pandoc", "quarto", "docx", "xlsx",
-            "pptx"
+            "pptx", "png"
         ]
     );
     let mut seen = std::collections::HashSet::new();
@@ -46,9 +46,13 @@ fn registry_metadata_is_complete_and_consistent() {
         let out = render(&table(), w.name(), None).unwrap();
         assert_eq!(out.kind(), w.kind(), "{}", w.name());
         if w.kind() == OutputKind::Binary {
+            let (magic, what): (&[u8], _) = match w.name() {
+                "png" => (b"\x89PNG\r\n\x1a\n", "a PNG"),
+                _ => (b"PK\x03\x04", "a zip"),
+            };
             assert!(
-                out.into_bytes().starts_with(b"PK\x03\x04"),
-                "{} is not a zip",
+                out.into_bytes().starts_with(magic),
+                "{} is not {what}",
                 w.name()
             );
         }
@@ -62,7 +66,7 @@ fn the_experimental_formats_are_the_tier_2_and_3_writers() {
         .filter(|w| w.experimental())
         .map(|w| w.name())
         .collect();
-    assert_eq!(experimental, ["svg", "ansi", "pandoc", "quarto"]);
+    assert_eq!(experimental, ["svg", "ansi", "pandoc", "quarto", "png"]);
 }
 
 #[test]
@@ -101,6 +105,9 @@ fn registry_output_equals_the_writers_own_entry_points() {
         }),
         ("pptx", |t| {
             gridwell_writer_pptx::render_pptx(t).unwrap().into()
+        }),
+        ("png", |t| {
+            gridwell_writer_png::render_png(t).unwrap().into()
         }),
     ];
     assert_eq!(direct.len(), REGISTRY.len());
