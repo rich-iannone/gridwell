@@ -2,7 +2,7 @@
 title: "Output Formats"
 ---
 
-Gridwell renders the table IR to 11 output formats, split into text (returns a string) and
+Gridwell renders the table IR to 12 output formats, split into text (returns a string) and
 binary (returns bytes). Which styling features each stable writer (HTML, LaTeX, Typst,
 RTF, DOCX, XLSX) actually expresses is measured, not claimed: see the
 [Feature Matrix](feature-matrix.qmd). Where a format can't express a feature a table
@@ -12,7 +12,7 @@ uses (the notes below say which), you can ask for a
 
 ## Experimental formats
 
-SVG, ANSI, Pandoc and Quarto are **experimental**. Their output is valid, with
+SVG, ANSI, Pandoc, Quarto and PNG are **experimental**. Their output is valid, with
 every cell where the table puts it: like the stable formats' output, it is read back
 as a grid, spans and hidden columns included, and compared with the table's. But
 their styling is best-effort, and how a table looks in them may change between
@@ -29,8 +29,8 @@ Two styles are CSS values that other formats translate:
   Roman, `sans-serif` Arial, `monospace` Courier New), while generics with no common
   font (`system-ui`, `cursive`, …) and vendor keywords such as `-apple-system` are
   dropped. A list naming no font leaves the format's default font. LaTeX writes only
-  monospace families (below); SVG draws in its own font, and ANSI, Pandoc and Quarto
-  have no fonts.
+  monospace families (below); SVG and PNG draw in their own font, and ANSI, Pandoc
+  and Quarto have no fonts.
 - `text_transform` (`uppercase`, `lowercase`, `capitalize`) changes the text itself
   in every format except HTML, where CSS's `text-transform` applies it and the markup
   keeps the text as written. Footnote marks are never transformed.
@@ -61,6 +61,7 @@ its scheme lowercased and what a URL can't hold as it is percent-encoded
 | DOCX, PPTX | A hyperlink on the run, its URL in the part's relationships |
 | Pandoc, Quarto | A `Link` |
 | XLSX | The cell's hyperlink: a cell links as a whole, to its first link. Other links in it, and a URL longer than Excel's 2,080 characters (before or after its `#`), link nowhere and are reported as the unsupported feature `link` |
+| PNG | Nothing: an image has no links, so a link's text is drawn as the SVG draws it |
 | ANSI | With `color`, an OSC 8 hyperlink, which a terminal without them shows as text. A cell or line links as a whole, to its first link, and other links in it are reported as `link` |
 
 ## Raw HTML
@@ -109,7 +110,7 @@ where no cell has the character.
 | HTML | A hidden `<span>` (`visibility: hidden`, `aria-hidden`), in tabular figures |
 | LaTeX | `\phantom{…}` |
 | Typst | `#hide[…]` |
-| SVG | Room measured in the cell's font |
+| SVG, PNG | Room measured in the cell's font |
 | PPTX | The characters as a run without a fill (`<a:noFill/>`) |
 | RTF, DOCX | Figure spaces (U+2007) for digits and punctuation spaces (U+2008) for the character, as wide as the font makes them |
 | XLSX | A number's format leaves the room (`_0`, `_.`); text gets figure and punctuation spaces |
@@ -139,6 +140,7 @@ side, which is the right in a right-to-left table.
 | Typst | `#set text(lang:, region:)` in the table's block | `#set text(dir: rtl)` in the table's block; its parts `#set align(start)` |
 | RTF | ⊘ warned: no `\lang` id for the tag yet | `\rtlrow` rows and `\rtlpar` paragraphs; `\ql`/`\qr` are physical; cell borders swap |
 | SVG | `xml:lang` on the drawing | The drawing is mirrored, and every line of text is `direction="rtl"` |
+| PNG | not written | As SVG, but each line of text is placed by its right edge and embedded right to left (U+202B … U+202C), since resvg ignores `direction` |
 | ANSI | not written | ⊘ warned: drawn left to right |
 | Pandoc | `lang` on the `Table` | `dir` on the `Table`. Pandoc's HTML writer writes both out; its LaTeX writer ignores them on a `Table` |
 | Quarto | `lang` on the `Div` and the `Table` | `dir` on both. On the `Div`, Pandoc's LaTeX writer puts the table in babel or polyglossia's `otherlanguage` and `RTL` environments |
@@ -525,3 +527,26 @@ unvalidated IR, it gives such a style a generated `gw__s<n>` class instead.
   far margin, and starts nearer the near margin when its widest line needs more room
 - A complete package (theme, master color map, notes size), so PowerPoint and Keynote
   open it
+
+### PNG
+
+*Experimental: styling is best-effort and may change between releases (see [above](#experimental-formats)).*
+
+- The SVG format's image of the table, drawn to pixels by
+  [resvg](https://github.com/linebender/resvg) in the process: no browser and no
+  other program. Its layout options are SVG's ([PNG options](writer-options.qmd#png))
+- Text is drawn in Roboto (regular, bold, italic and bold italic), bundled with
+  gridwell under the SIL Open Font License 1.1. It is the font the SVG layout
+  measures, so every line of text fills the room measured for it on every machine,
+  at its natural width. There is no `font_family` option
+- A character Roboto lacks (CJK, Arabic, Hebrew, emoji, …) is drawn in an installed
+  font that has it, emoji in the system's emoji font. A character that no installed
+  font has is an empty box, [warned](../schema/validation.qmd#warnings) for as
+  `glyphs`. With `system_fonts: false` Roboto draws alone, so the image is the same
+  on every machine, and what Roboto lacks is boxes
+- `zoom` is pixels per CSS pixel: the default, 2, is sharp on a high-density screen,
+  and 1 is the table at its natural size. `margin` adds room around the table, and
+  `background` is the color under it (`transparent` for none). An image is at most
+  50 million pixels: a larger one is an error that says to lower `zoom`
+- Images are drawn only from `data:` URIs, as in the SVG: nothing is read from disk
+  or fetched
