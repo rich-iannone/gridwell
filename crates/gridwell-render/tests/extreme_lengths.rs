@@ -172,6 +172,8 @@ fn no_writer_panics_on_extreme_lengths() {
             for f in gridwell_render::names() {
                 match std::panic::catch_unwind(|| gridwell_render::render(&t, f, None)) {
                     Ok(Ok(_)) => rendered += 1,
+                    // An image too large to draw is an error that says so.
+                    Ok(Err(e)) if f == "png" && e.to_string().contains("lower `zoom`") => {}
                     Ok(Err(e)) => failures.push(format!("{f}, {name}: {e}")),
                     Err(e) => {
                         let msg = e
