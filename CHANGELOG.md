@@ -19,6 +19,9 @@ a GitHub Release on a `py-vX.Y.Z` tag.
   last note. In a figure, its title and notes line up with the table instead of
   being centered, and its title and subtitle stay on the page where the table starts
   (with Typst 0.13 or newer). On a page of its own it looks as before.
+- An HTML column with a width keeps it: a word too long for the column (a URL,
+  say) breaks between letters, as in the SVG and PNG, instead of widening the
+  column to fit.
 
 ## 0.1.0
 

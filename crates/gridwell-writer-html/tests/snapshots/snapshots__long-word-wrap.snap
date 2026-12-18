@@ -5,6 +5,7 @@ expression: out
 <div class="gw_container">
   <style>
     .gw_table .gw__al_left { text-align: left }
+    .gw_table .gw__wrap { overflow-wrap: anywhere }
   </style>
   <table class="gw_table">
     <colgroup>
@@ -13,14 +14,14 @@ expression: out
     </colgroup>
     <thead>
       <tr class="gw_col_labels">
-        <th class="gw_col_label gw__al_left" id="col_0">Label</th>
-        <th class="gw_col_label gw__al_left" id="col_1">Token</th>
+        <th class="gw_col_label gw__al_left gw__wrap" id="col_0">Label</th>
+        <th class="gw_col_label gw__al_left gw__wrap" id="col_1">Token</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td headers="col_0">URL</td>
-        <td headers="col_1">https://example.com/very/long/path/that/should/not/break/nicely?query=1</td>
+        <td class="gw__wrap" headers="col_0">URL</td>
+        <td class="gw__wrap" headers="col_1">https://example.com/very/long/path/that/should/not/break/nicely?query=1</td>
       </tr>
     </tbody>
   </table>

@@ -39,6 +39,9 @@ struct HtmlRenderer<'r, 'a> {
     /// Some cell ends with padding that aligns it on a character, hidden by the
     /// class `{prefix}__pad`.
     pads: bool,
+    /// Some cell is in columns that all have a width ([`Self::sized`]): the class
+    /// `{prefix}__wrap` lets its words break.
+    wraps: bool,
     /// Defined style ids that aren't valid ([`is_valid_style_id`]), sorted: they get
     /// generated classes `{prefix}__s{n}` instead of their names. Only reachable
     /// when the writer is handed unvalidated IR.
@@ -161,6 +164,7 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
             cell_styles: Vec::new(),
             alignments: Vec::new(),
             pads: false,
+            wraps: false,
             unsafe_style_ids: {
                 let styles = &rt.table.styles;
                 let mut ids: Vec<&str> = styles
@@ -201,6 +205,7 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
                             }
                         }
                         r.pads |= cell.align_pad.is_some();
+                        r.wraps |= r.sized(cell);
                         if r.needs_generated_class(row, cell)
                             && !r.cell_styles.contains(&cell.style)
                         {
@@ -226,6 +231,20 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
         let row_style = self.rt.styles(row.row.style_id.as_deref());
         row_style.border.iter().any(|(_, b)| b.is_some())
             || row_style.border_cleared.iter().any(|(_, c)| *c)
+    }
+
+    /// Whether the cell's columns all have a width. A word too long for it then
+    /// breaks between letters (`overflow-wrap: anywhere`), so the width holds, as
+    /// in the SVG and PNG; without, a browser widens the column to the word.
+    fn sized(&self, cell: &ResolvedCell) -> bool {
+        let columns = self.rt.columns.get(cell.col..cell.col + cell.colspan);
+        columns.is_some_and(|cols| {
+            cols.iter().all(|c| {
+                c.width
+                    .as_ref()
+                    .is_some_and(|w| !matches!(w, Length::Auto | Length::Fr(_)))
+            })
+        })
     }
 
     /// The generated class for a cell, if it needs one.
@@ -451,6 +470,10 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
         if self.pads {
             let selector = scoped(&format!(".{p}_table .{p}__pad"));
             self.write_line(&format!("{selector} {{ visibility: hidden }}"));
+        }
+        if self.wraps {
+            let selector = scoped(&format!(".{p}_table .{p}__wrap"));
+            self.write_line(&format!("{selector} {{ overflow-wrap: anywhere }}"));
         }
 
         // Emit style definitions as CSS classes
@@ -855,6 +878,12 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
                 }
                 css.push_str("font-variant-numeric: tabular-nums");
             }
+            if self.sized(cell) {
+                if !css.is_empty() {
+                    css.push_str("; ");
+                }
+                css.push_str("overflow-wrap: anywhere");
+            }
             if let Some(part) = part {
                 attrs.push(format!("class=\"{part}\""));
             }
@@ -881,6 +910,9 @@ impl<'r, 'a> HtmlRenderer<'r, 'a> {
             }
             if let Some(a) = align {
                 classes.push(format!("{}__al_{a}", self.config.class_prefix));
+            }
+            if self.sized(cell) {
+                classes.push(format!("{p}__wrap"));
             }
             if let Some(id) = &cell.cell.style_id {
                 classes.extend(self.style_class(id));
