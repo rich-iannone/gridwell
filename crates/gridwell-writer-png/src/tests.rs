@@ -1,4 +1,5 @@
 use gridwell_testkit::examples::all as examples;
+use gridwell_testkit::{cell, row, TableBuilder};
 use resvg::tiny_skia::Pixmap;
 
 use super::*;
@@ -168,6 +169,58 @@ fn characters_no_font_has_are_reported_where_they_are() {
     assert!(limits::glyphs(&example("plain-3x3"), false).is_none());
     // Spaces and joiners are drawn as nothing: not missing.
     assert!(fonts::missing(&fonts::database(false), ['a', 'é', '€', '—'].into()).is_empty());
+}
+
+#[test]
+fn a_fallback_keeps_the_weight_then_the_slant() {
+    // Roboto's faces stand in for the system's: each has `a`, so the ranking chooses.
+    use resvg::usvg::fontdb::Style;
+    let mut db = fonts::database(false);
+    let face = |weight: u16, italic: bool| {
+        db.faces()
+            .find(|f| f.weight.0 == weight && (f.style != Style::Normal) == italic)
+            .unwrap()
+            .id
+    };
+    let [regular, bold, italic, bold_italic] = [
+        face(400, false),
+        face(700, false),
+        face(400, true),
+        face(700, true),
+    ];
+    let mut fallback = |used: &[_]| fonts::fallback('a', used, &mut db);
+    assert_eq!(fallback(&[regular]), Some(italic));
+    assert_eq!(fallback(&[bold]), Some(bold_italic));
+    assert_eq!(fallback(&[regular, italic]), Some(bold));
+    assert_eq!(fallback(&[italic, regular]), Some(bold_italic));
+    assert_eq!(fallback(&[regular, bold, italic, bold_italic]), None);
+    assert_eq!(fonts::fallback('中', &[regular], &mut db), None);
+}
+
+#[test]
+fn marks_are_roboto_s_and_stack() {
+    // Roboto's own marks are bundled: a second is placed above the first (`mkmk`), not
+    // on it.
+    let marks = ['\u{0300}', '\u{0301}', '\u{0303}', '\u{0309}', '\u{0323}'];
+    assert!(fonts::missing(&fonts::database(false), marks.into()).is_empty());
+    let top = |text: &str| {
+        let table = TableBuilder::new(1)
+            .body(vec![row(vec![cell(text)])])
+            .build();
+        let img = png(&table, config());
+        let inked = |y| (0..img.width()).any(|x| img.pixel(x, y).unwrap().red() < 128);
+        (0..img.height()).find(|&y| inked(y)).unwrap()
+    };
+    assert!(top("a\u{0300}\u{0301}") < top("a\u{0300}"));
+    // A fallback for marks is chosen from the fonts that place them so.
+    let db = fonts::database(false);
+    for face in db.faces() {
+        assert!(db
+            .with_face_data(face.id, |data, index| fonts::stacks(data, index, 'a'))
+            .unwrap());
+    }
+    assert!(fonts::is_mark('\u{0302}') && fonts::is_mark('\u{20D7}'));
+    assert!(!fonts::is_mark('a') && !fonts::is_mark('\u{05B4}'));
 }
 
 #[test]
