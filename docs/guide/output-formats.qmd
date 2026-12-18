@@ -190,6 +190,10 @@ italic cell as regular, upright text.
   true` marks the table so Quarto leaves it as written; the R and Python displays turn
   it on
 - Optional inline-style mode for email/embedded contexts
+- A column keeps the width it's given: a word too long for it (a URL, say) breaks
+  between letters (`overflow-wrap: anywhere`, the class `{prefix}__wrap` on the
+  cells of columns with a width), where a browser would widen the column to fit it.
+  The SVG and PNG break it in the same place
 - Footnote marks as `<sup>` linking to their footnote
 - Accessibility: the stub is a row header (`<th scope="row">`, or `rowgroup` for a
   stub cell spanning rows), a row group's label heads its rows (`<th
@@ -370,8 +374,8 @@ unvalidated IR, it gives such a style a generated `gw__s<n>` class instead.
   drawn as. Browsers draw emoji in color; librsvg draws them in one color
 - Body cells are vertically centered and head cells bottom-aligned, as in HTML, unless
   a style's `vertical_align` says otherwise
-- Known differences from HTML: a word too long for a fixed-width column is broken
-  inside the column (HTML widens the column), and `max_width` always clamps
+- A word too long for a fixed-width column is broken inside the column, as in HTML
+- Known difference from HTML: `max_width` always clamps
 
 ### ANSI (Terminal)
 
