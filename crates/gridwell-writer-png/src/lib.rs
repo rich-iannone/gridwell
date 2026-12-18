@@ -186,12 +186,17 @@ fn svg_size(svg: &str) -> Option<(f64, f64)> {
     Some((attr("width")?, attr("height")?))
 }
 
-/// resvg's options: the fonts, Roboto first, and images only from `data:` URIs
-/// (the SVG writer links no other, but an embedded SVG image could).
+/// resvg's options: the fonts, Roboto first (and a fallback in the text's style,
+/// [`fonts::fallback`]), and images only from `data:` URIs (the SVG writer links
+/// no other, but an embedded SVG image could).
 fn options(system_fonts: bool) -> usvg::Options<'static> {
     usvg::Options {
         font_family: fonts::FAMILY.to_string(),
         fontdb: fonts::database(system_fonts),
+        font_resolver: usvg::FontResolver {
+            select_fallback: Box::new(fonts::fallback),
+            ..usvg::FontResolver::default()
+        },
         image_href_resolver: ImageHrefResolver {
             resolve_string: Box::new(|_, _| None),
             ..ImageHrefResolver::default()
